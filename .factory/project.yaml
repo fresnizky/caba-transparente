@@ -1,0 +1,3 @@
+# Lo que la factory corre en cada run. `verify` es lo mismo que exige la CI (.github/workflows/ci.yml).
+install: bun install --frozen-lockfile
+verify: bun run typecheck && bun run lint && bun test

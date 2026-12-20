@@ -61,7 +61,7 @@ export interface ProcedureRow extends Amount {
   adjudicaciones: number;
 }
 
-/** Awards to individuals: shown only as a total, never one by one (AGENTS.md, D-04). */
+/** Awards to individuals: shown only as a total, never one by one (CODING_STANDARDS.md, D-04). */
 export interface IndividualsTotal extends Amount {
   adjudicaciones: number;
 }
