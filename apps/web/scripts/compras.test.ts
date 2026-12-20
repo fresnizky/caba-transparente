@@ -134,6 +134,16 @@ describe("buildSenales", () => {
   test("unsuccessful processes", () => {
     expect(signals.fracasadas!.cifra).toBe("1 de cada 6");
   });
+
+  test("the method cites the period from the first to the last year of the processes", () => {
+    const dated = [
+      process({ id: "Y-1", fecha: "2021-06-01" }),
+      process({ id: "Y-2", fecha: "2018-01-15" }),
+      process({ id: "Y-3", fecha: null }),
+    ];
+    const [first] = buildSenales(dated, [], origin).senales;
+    expect(first!.metodo).toContain("formato OCDS), 2018 a 2021.");
+  });
 });
 
 test("agencyName only fixes names written in capitals", () => {
