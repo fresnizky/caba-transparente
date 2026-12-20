@@ -45,3 +45,15 @@ Todo cambio va en una rama `<tipo>/<descripcion>` que sale de `main` y vuelve po
 ## Verificación
 
 `bun run typecheck`, `bun test` y `bun run lint` antes de dar algo por terminado.
+
+<!-- factory:begin -->
+## Factory
+
+Este repo es un Project de la factory (`fresnizky/factory`). Esta sección la escribe `factory project add`: no la edites a mano.
+
+- Issue tracker: los GitHub Issues de este repo. Ver `docs/agents/issue-tracker.md`.
+- Vocabulario: `GLOSSARY.md`. Usá solo esos términos.
+- Criterios de review: `CODING_STANDARDS.md`.
+- Skills: las de la factory están vendorizadas en `.agents/skills` (`.claude/skills` es un symlink hacia ahí), con la lista en `.agents/factory-skills.json`. Las actualiza `factory skills sync`: los cambios a esas skills van a `fresnizky/factory`. Las skills propias del Project van en la misma carpeta, con otro nombre.
+- Runs de la factory: `.factory/project.yaml` (`install`, `verify` y `skills`) y la imagen `.factory/Dockerfile`, leídos desde `main`.
+<!-- factory:end -->
