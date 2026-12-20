@@ -2,7 +2,7 @@
  * Buenos Aires Compras for the site: reads data/processed/compras-bac/{procesos,adjudicaciones}/<year>.csv into compact
  * records and folds them into the summary, one file per agency and one per supplier.
  *
- * Rules (AGENTS.md, D-04):
+ * Rules (CODING_STANDARDS.md, D-04):
  * - Peso totals only add ARS; other currencies are kept apart and never converted.
  * - An award with no currency takes the one of its process (BAC leaves it empty in ~15 % of the awards).
  * - Individuals (CUIT 20, 23, 24, 27) only appear as a total: no list, no page, no name.

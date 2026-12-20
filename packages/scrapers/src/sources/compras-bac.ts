@@ -140,7 +140,7 @@ const amount = (s: string) => (s.trim() === "" ? null : Number(s));
 
 /**
  * Supplier name and CUIT, only for legal entities. Individuals (CUIT 20, 23, 24, 27) and ids that are not a CUIT
- * are published without name or CUIT: their CUIT carries the DNI and they are not profiled (AGENTS.md, D-04).
+ * are published without name or CUIT: their CUIT carries the DNI and they are not profiled (CODING_STANDARDS.md, D-04).
  */
 export function supplierFields(name: string, id: string): Row {
   const cuit = normalizeCuit(id);
