@@ -18,6 +18,7 @@ data/raw/**
 !data/raw/.gitkeep
 !data/raw/**/manifest.jsonl
 !data/raw/**/archive-org.jsonl
+!data/raw/**/cobertura.jsonl
 
 # Processed data does not go to git either (D-03): it is published in R2 with `bun run subir-r2`.
 data/processed/**
