@@ -19,7 +19,8 @@ fuentes:
     url: https://api-restboletinoficial.buenosaires.gob.ar/api/doc/
     formato: API REST (JSON) y PDF
     frecuencia: diaria (días hábiles)
-    estado: relevado
+    datos_personales: CUIL y DNI en normas de personal, compras, nóminas y edictos; copia fiel, sumarios de edictos ocultos (ver D-04)
+    estado: activo
 
   - id: autoridades-superiores
     nombre: Autoridades superiores y funcionarios
@@ -61,3 +62,19 @@ fuentes:
     formato: CSV
     frecuencia: semestral
     estado: relevado
+
+  - id: indec-ipc
+    nombre: Índice de precios al consumidor (IPC)
+    organismo: INDEC (Nación)
+    url: https://www.indec.gob.ar/indec/web/Nivel4-Tema-3-5-31
+    formato: CSV
+    frecuencia: mensual
+    estado: activo
+
+  - id: bcra-cotizaciones
+    nombre: Cotizaciones del dólar y el euro
+    organismo: Banco Central de la República Argentina
+    url: https://www.bcra.gob.ar/apis-banco-central/
+    formato: API REST (JSON)
+    frecuencia: diaria
+    estado: activo
