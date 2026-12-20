@@ -15,7 +15,7 @@ Regla sin excepciones: romper cualquiera de estos puntos es una violación dura.
 ## Datos
 
 - **Un recolector descarga siempre con `@ct/core`.** `get()` + `archive()`, `fetchAndArchive()`, `fetchOrReuse()` o `streamAndArchive()`, nunca `fetch` directo. Por qué: mandan User-Agent de navegador, reintentan y registran cada descarga en `data/raw/<id>/manifest.jsonl` con su sha256, que es lo que permite probar de dónde salió un número.
-- **`data/raw/` es de solo agregar.** Ningún código edita ni borra un original. Los originales no van a git; los `manifest.jsonl` y `archive-org.jsonl` sí (D-03). Por qué: el archivo vale porque es fiel a lo que se publicó.
+- **`data/raw/` es de solo agregar.** Ningún código edita ni borra un original. Ni los originales ni los datos procesados van a git: se publican en R2 con `bun run subir-r2`. A git van solo los `manifest.jsonl`, los `archive-org.jsonl` y `data/curado/` (D-03). Por qué: el archivo vale porque es fiel a lo que se publicó, y git conservaría para siempre cualquier dato personal que se escape en un procesado.
 - **Lo que no entra en memoria se procesa en streaming.** Por qué: los CSV de Buenos Aires Compras pesan entre 250 MB y 2,6 GB.
 - **Los procesados tienen un solo formato.** CSV UTF-8 con `writeProcessed()`, columnas en español y `snake_case`, montos en pesos nominales y su `<archivo>.meta.json` al lado. Una columna publicada no se renombra sin plan de migración. Por qué: son un contrato público, y otros los usan sin leer el código.
 - **Cada recolector es idempotente.** Correrlo dos veces seguidas no duplica nada. Por qué: las corridas se cortan y se retoman.
