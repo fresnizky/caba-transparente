@@ -22,13 +22,15 @@ Se empieza un repositorio nuevo, no un fork ni una copia de [Mendoza Transparent
 
 Monorepo con Bun workspaces y TypeScript estricto, igual que Mendoza, para poder seguir trayendo código de ahí. Turborepo se agrega cuando haya una web que construir.
 
-## D-03. Los originales no van a git; los manifests sí
+## D-03. Los datos no van a git; los manifests sí
 
-**Fecha:** 18/10/2026
+**Fecha:** 18/10/2026 · ampliada el 20/10/2026 a los datos procesados
 
-`data/raw/<fuente>/manifest.jsonl` y `archive-org.jsonl` se commitean. Los archivos originales quedan en `data/raw/` en la máquina local (ignorados por git) y se copian a archive.org con `bun run archivar`.
+- `data/raw/<fuente>/manifest.jsonl`, `archive-org.jsonl` y `cobertura.jsonl` se commitean: son el registro de procedencia (archivo, URL oficial, fecha, sha256) y no traen datos personales.
+- Los originales (`data/raw/`) y los datos procesados (`data/processed/`) no van a git. Se generan en la máquina local y se publican en R2 (D-05); los originales, además, en archive.org.
+- `data/curado/` sí va a git: es contenido escrito a mano y se revisa en los PR como el código.
 
-**Por qué:** los CSV de Buenos Aires Compras pesan entre 255 MB y 2,6 GB, y GitHub rechaza archivos de más de 100 MB. Además, el repo de Mendoza ya pesa más de 500 MB con los originales adentro.
+**Por qué:** los CSV de Buenos Aires Compras pesan entre 255 MB y 2,6 GB, y GitHub rechaza archivos de más de 100 MB; el repo de Mendoza ya pesa más de 500 MB con los originales adentro. Para los procesados, lo que decide es que git conserva para siempre en su historial cualquier dato personal que se escape (nombres de pacientes en BAC, particulares en los edictos del Boletín), mientras que en R2 la versión corregida reemplaza a la anterior. El historial no hace falta: cada procesado se regenera desde los originales, que tienen una carpeta por fecha.
 
 Dónde viven los originales: ver D-05.
 
@@ -47,7 +49,7 @@ Dónde viven los originales: ver D-05.
   - **Copia fiel.** Es una publicación oficial obligatoria: los PDF se guardan tal cual se publicaron, en R2 y en archive.org. Para simplificar hay una sola lista (`RAW_EXCLUDED`): lo que no va a R2 tampoco va a archive.org, y el Boletín va a los dos.
   - **Procesados sin datos del texto.** Se publica el índice de la API (sección, tipo, organismo, nombre, sumario, enlaces). El sumario de los edictos no se publica, ni ningún sumario con un DNI o CUIL.
   - **Pedidos de retiro.** Antes de la primera versión pública se publica un mail para pedir que se retire un documento.
-- `compras-bac`: nombre y CUIT de proveedores que son personas humanas (20, 23, 24, 27), y nombres de pacientes (a veces con historia clínica o DNI) en los títulos de compras de hospitales. Para los títulos se decidió el 19/10/2026: se ocultan los que tienen marcas de un paciente (PTE, PCTE, PACIENTE, PAC, HC, DNI, CUIL, ayuda médica y sus abreviaturas, inicial seguida de un DNI) y la columna `titulo_oculto` lo indica. Son unos 11.000 procesos (13 %). La detección por marcas deja pasar algunos títulos sin marca; cuando aparece una marca nueva se agrega a `PERSONAL_DATA` (`compras-bac.ts`) y se reprocesa desde `data/raw/`. Por eso los procesados de esta fuente se publican en R2 y no en git (20/10/2026): en R2 la versión corregida reemplaza a la anterior, mientras que git conserva en su historial cualquier nombre que se haya escapado.
+- `compras-bac`: nombre y CUIT de proveedores que son personas humanas (20, 23, 24, 27), y nombres de pacientes (a veces con historia clínica o DNI) en los títulos de compras de hospitales. Para los títulos se decidió el 19/10/2026: se ocultan los que tienen marcas de un paciente (PTE, PCTE, PACIENTE, PAC, HC, DNI, CUIL, ayuda médica y sus abreviaturas, inicial seguida de un DNI) y la columna `titulo_oculto` lo indica. Son unos 11.000 procesos (13 %). La detección por marcas deja pasar algunos títulos sin marca; cuando aparece una marca nueva se agrega a `PERSONAL_DATA` (`compras-bac.ts`) y se reprocesa desde `data/raw/`. Los procesados se publican en R2, donde la versión corregida reemplaza a la anterior (D-03).
 
 **Opciones a evaluar:** distinguir publicaciones oficiales obligatorias (copia fiel) de datasets con columnas que exceden la finalidad (versión redactada). En ambos casos se guarda en el manifest el sha256 del original.
 
@@ -62,7 +64,7 @@ Dónde viven los originales: ver D-05.
 **Fecha:** 18/10/2026
 
 - **R2 es la copia principal.** Cada original se sube con la misma ruta que figura en `manifest.jsonl` (`data/raw/<fuente>/<fecha>/<archivo>`), así el manifest no depende del proveedor y migrar es copiar los archivos (por ejemplo con `rclone`) y cambiar la configuración.
-- **Los datos procesados también se publican en R2** (`data/processed/<fuente>/...`, misma ruta que en el repo). Ahí se reemplazan cuando se reprocesan. Agregado el 20/10/2026.
+- **Los datos procesados se publican solo en R2** (`data/processed/<fuente>/...`, misma ruta que en la máquina local). Ahí se reemplazan cuando se reprocesan. Agregado el 20/10/2026.
 - **archive.org es la segunda copia** (`bun run archivar`): un ítem por fuente y mes, y la captura de la URL oficial en la Wayback Machine.
 - La copia local en `data/raw/` es un caché de trabajo, no un respaldo.
 
@@ -137,8 +139,43 @@ Se trabaja como un equipo desde el primer día, aunque hoy haya una sola persona
 
 **Por qué una sola rama principal:** Mendoza usa `dev` y `main` para controlar cuándo se publica. Acá alcanza con `main` y las vistas previas de Cloudflare en cada PR; si hace falta una rama de publicación, se agrega después.
 
+## D-14. Web: Vite, React y TanStack Router, con datos pre-armados
+
+**Fecha:** 21/10/2026
+
+- `apps/web` es una aplicación React 19 con Vite, TanStack Router y Tailwind 4, el mismo stack que Mendoza Transparente, para poder seguir trayendo ideas y piezas de ahí.
+- Antes de servir o construir, `apps/web/scripts/build-data.ts` lee `data/processed/`, los manifests y `data/curado/`, y escribe JSON en `apps/web/public/data/`: un archivo por página (resumen, un archivo por organismo y por empresa, señales, catálogo). La web no hace cuentas: solo muestra.
+- Los JSON se generan en cada build y no van a git, igual que los procesados (D-04, D-05). En desarrollo se leen de `data/` o de la carpeta que diga `CT_DATA_DIR`.
+- Por ahora es una SPA: Cloudflare Pages sirve `index.html` para cualquier ruta (`public/_redirects`). Las páginas pre-generadas para buscadores (D-06) se agregan antes de la versión pública.
+- Turborepo sigue sin hacer falta (D-02): hay una sola app y `bun run --filter` alcanza.
+
+**Por qué:** las cuentas (sumas, señales) se hacen una vez sobre los CSV completos, que no entran en el navegador, y quedan probadas con `bun test`. Cada página baja solo lo suyo: la más pesada, la lista de empresas, pesa unos 500 KB sin comprimir.
+
+**Qué la haría cambiar:** que el build supere el cupo de archivos de Cloudflare (hoy son unos 3.800 de 20.000, casi todos fichas de empresas) o que haga falta buscar dentro de los procesos, que no entran en un JSON por página.
+
+## D-15. Pesos constantes con el IPC de INDEC, sin empalmes
+
+**Fecha:** 22/10/2026
+
+- Los montos de compras se pueden ver en pesos de cada año (como los publica la Ciudad) o en pesos constantes. Por defecto, pesos de cada año.
+- Para los pesos constantes se usa solo el IPC de INDEC, nivel general, región GBA (`indec-ipc`, de `serie_ipc_divisiones.csv`). Cada adjudicación se lleva al último mes publicado según el mes de su fecha.
+- La serie empieza en diciembre de 2016 y **no se empalma** con otras (IPC-GBA anterior, IPCNu, IPCBA de la Ciudad, inflación del BCRA). Lo que el índice no cubre queda afuera de los pesos constantes, y también los años incompletos: hoy cuentan las compras desde 2017.
+
+**Por qué:** mezclar series de metodologías distintas, algunas de años en que el INDEC estaba intervenido, mete supuestos en cada número. Es preferible mostrar menos años, con un solo índice oficial y fácil de verificar. Se eligió la región GBA porque la Ciudad forma parte de ella.
+
+**Qué la haría cambiar:** necesitar comparar años anteriores a 2017. En ese caso se evalúa el IPCBA de la Ciudad, que empieza en 2012 pero viene en dos bases (julio 2011 y 2021) que habría que empalmar.
+
+## D-16. Dólares y euros en los gráficos, convertidos con la cotización del BCRA
+
+**Fecha:** 22/10/2026
+
+- En los gráficos por año, las adjudicaciones en dólares y euros se suman encima de las barras en pesos, en otro color. Se convierten con el promedio mensual de la cotización del BCRA (API de Estadísticas Cambiarias, `bcra-cotizaciones`) del mes de cada adjudicación. En pesos constantes, primero se convierten y después se ajustan con el IPC (D-15).
+- En totales, rankings y señales no se convierten: siguen solo en pesos, y las otras monedas se informan aparte, en su moneda.
+- Se usa la misma fuente para las dos monedas. Para el dólar no es exactamente la Comunicación A 3500 (difiere en centavos).
+
+**Por qué:** desde 2023 pesan: en 2025 hubo unos US$ 104 millones, cerca del 20 % de lo adjudicado en pesos. Dejarlas fuera del gráfico lo hacía ver más chico de lo que fue.
+
 ## Abiertas
 
 - **Datos personales.** Ver D-04.
-- **Stack de la web.** Se decide después de ver los primeros datos.
 - **Acceso desde la nube.** Probado el 18/10/2026: todos los sitios relevados responden desde GitHub Actions salvo Estadística de la Ciudad, que también falla desde Argentina (sitio inestable). Por ahora no hace falta proxy. Detalle en `docs/relevamiento-fuentes.md`.
