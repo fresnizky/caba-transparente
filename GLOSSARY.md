@@ -25,15 +25,15 @@ La unidad ejecutora de la Ciudad que compra. Se identifica por su código, porqu
 _Avoid_: buyer, entity, ministry
 
 **Supplier** (proveedor):
-A quien se le adjudica un lot: un legal entity, un individual o, si la Ciudad no publica un CUIT válido, uno sin identificar, que tampoco se nombra.
+A quien se le adjudica un lot: un legal entity, un individual o, si la Ciudad no publica un CUIT válido, uno sin identificar, que tampoco se nombra. Los dos primeros tienen nombre, CUIT y ficha propia en la web.
 _Avoid_: vendor, contractor
 
 **Legal entity** (empresa):
-Un supplier con CUIT que empieza con 30, 33 o 34. Tiene ficha propia en la web.
+Un supplier con CUIT que empieza con 30, 33 o 34.
 _Avoid_: company para cualquier supplier
 
 **Individual** (persona humana):
-Un supplier con CUIT que empieza con 20, 23, 24 o 27. Aparece solo en los totales, nunca con nombre, CUIT ni ficha.
+Un supplier con CUIT que empieza con 20, 23, 24 o 27. Se publica igual que un legal entity: nombre, CUIT y ficha propia (D-17).
 _Avoid_: person, particular
 
 **Procedure** (procedimiento):
@@ -106,5 +106,5 @@ La segunda copia, en archive.org. En la práctica no se puede borrar.
 _Avoid_: backup
 
 **Personal data** (datos personales):
-DNI, CUIL, edad, domicilio, mail personal y familiares de una persona, el nombre de un paciente y el de un individual. El nombre, el cargo y el organismo de un funcionario no lo son: son actos públicos.
+DNI, CUIL, edad, domicilio, mail personal y familiares de una persona, y el nombre de un paciente. El nombre, el cargo y el organismo de un funcionario no lo son, ni el nombre y el CUIT de un individual como supplier: son actos públicos (D-17).
 _Avoid_: sensitive data, PII

@@ -53,12 +53,20 @@ describe("toProcess and toAward", () => {
     expect(toAward({ ocid: "o-2", proceso_id: "P-1", moneda: "USD", monto: "10" }, processes).moneda).toBe("USD");
   });
 
-  test("an individual never carries CUIT or name, even if the row had them", () => {
+  test("an individual keeps CUIT and name, like a legal entity (D-17)", () => {
     const a = toAward(
       { ocid: "o-3", proceso_id: "P-1", proveedor_tipo: "humana", proveedor_cuit: "20123456786", proveedor_nombre: "X" },
       processes,
     );
-    expect(a).toMatchObject({ proveedorTipo: "humana", cuit: null, proveedor: null });
+    expect(a).toMatchObject({ proveedorTipo: "humana", cuit: "20123456786", proveedor: "X" });
+  });
+
+  test("a supplier with no valid CUIT carries neither CUIT nor name, even if the row had them", () => {
+    const a = toAward(
+      { ocid: "o-4", proceso_id: "P-1", proveedor_tipo: "sin_cuit", proveedor_cuit: "123", proveedor_nombre: "X" },
+      processes,
+    );
+    expect(a).toMatchObject({ proveedorTipo: "sin_cuit", cuit: null, proveedor: null });
   });
 });
 
@@ -72,7 +80,7 @@ describe("buildCompras", () => {
     award({ ocid: "o-1", procesoId: "P-1", monto: 3_000_000 }),
     award({ ocid: "o-2", procesoId: "P-2", monto: 1_000_000, procedimiento: "CONTRATACION DIRECTA" }),
     award({ ocid: "o-3", procesoId: "P-3", monto: 500, moneda: "USD" }),
-    award({ ocid: "o-4", procesoId: "P-1", monto: 2_000_000, proveedorTipo: "humana", cuit: null, proveedor: null }),
+    award({ ocid: "o-4", procesoId: "P-1", monto: 2_000_000, proveedorTipo: "humana", cuit: "20123456786", proveedor: "PERSONA" }),
   ];
   const pages = buildCompras(processes, awards, origin);
 
@@ -81,12 +89,24 @@ describe("buildCompras", () => {
     expect(pages.summary.totales.otrasMonedas).toEqual({ USD: 500 });
   });
 
-  test("individuals are only a total: no supplier page and no row in an agency", () => {
-    expect(pages.suppliers.map((s) => s.cuit)).toEqual(["30111111118"]);
-    expect(pages.summary.personasHumanas).toMatchObject({ adjudicaciones: 1, montoArs: 2_000_000, montoReal: null });
-    const agency = pages.agencyDetails[0]!;
-    expect(agency.proveedores.map((p) => p.cuit)).toEqual(["30111111118"]);
-    expect(agency.personasHumanas.montoArs).toBe(2_000_000);
+  test("individuals have a supplier page and a row in their agency, like legal entities (D-17)", () => {
+    expect(pages.suppliers.map((s) => [s.cuit, s.nombre])).toEqual([
+      ["30111111118", "EMPRESA S.A."],
+      ["20123456786", "PERSONA"],
+    ]);
+    expect(pages.supplierDetails.map((s) => s.cuit)).toContain("20123456786");
+    expect(pages.summary.totales.proveedores).toBe(2);
+    expect(pages.agencyDetails[0]!.proveedores.map((p) => p.cuit)).toEqual(["30111111118", "20123456786"]);
+  });
+
+  test("suppliers with no valid CUIT count in the totals but have no page", () => {
+    const withUnknown = buildCompras(
+      processes,
+      [...awards, award({ ocid: "o-5", procesoId: "P-1", monto: 100, proveedorTipo: "sin_cuit", cuit: null, proveedor: null })],
+      origin,
+    );
+    expect(withUnknown.summary.totales.montoArs).toBe(6_000_100);
+    expect(withUnknown.suppliers).toHaveLength(2);
   });
 
   test("direct contracting is measured by amount", () => {
@@ -129,6 +149,17 @@ describe("buildSenales", () => {
     const c = signals.concentracion!;
     expect(c.totalCasos).toBe(1);
     expect(c.casos[0]).toMatchObject({ titulo: "Ente", organismoId: "2" });
+  });
+
+  test("concentration also counts suppliers who are individuals (D-17)", () => {
+    const individual = (i: number, monto: number) => ({ ...big(i, `2000000000${i}`, monto), proveedorTipo: "humana" });
+    const c = Object.fromEntries(
+      buildSenales(processes, [individual(1, 900_000_000), individual(2, 50_000_000), individual(3, 50_000_000)], origin).senales.map(
+        (s) => [s.id, s],
+      ),
+    ).concentracion!;
+    expect(c.totalCasos).toBe(1);
+    expect(c.casos[0]!.detalle).toStartWith("20000000001 se llevó");
   });
 
   test("unsuccessful processes", () => {

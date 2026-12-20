@@ -36,7 +36,7 @@ export function ComprasPage() {
         )}
         <Stat label="Procesos de compra" value={int(t.procesos)} note={`${t.desde?.slice(0, 4)} a ${t.hasta?.slice(0, 4)}`} />
         <Stat label="Organismos que compran" value={int(t.organismos)} note="Unidades ejecutoras" />
-        <Stat label="Empresas proveedoras" value={int(t.proveedores)} note="Sin contar personas humanas" />
+        <Stat label="Proveedores" value={int(t.proveedores)} note="Empresas y personas humanas" />
       </Stats>
 
       <Section id="por-anio" title="Contratos adjudicados por año">
@@ -80,7 +80,7 @@ export function ComprasPage() {
         <Link to="/organismos">Ver los {count(t.organismos, "organismo", "organismos")}</Link>
       </Section>
 
-      <Section id="proveedores" title="Las empresas que más vendieron" note={`Suma de ${allYears}. ${p.unit}.`}>
+      <Section id="proveedores" title="Los proveedores que más vendieron" note={`Suma de ${allYears}. ${p.unit}.`}>
         <BarList
           rows={suppliers.map((s) => ({
             key: s.cuit,
@@ -93,11 +93,7 @@ export function ComprasPage() {
             detail: `${count(s.adjudicaciones, "adjudicación", "adjudicaciones")} · ${count(s.organismos, "organismo", "organismos")}`,
           }))}
         />
-        <p className="text-sm text-muted">
-          Las personas humanas que le venden a la Ciudad no tienen ficha propia: sumaron {int(r.personasHumanas.adjudicaciones)}{" "}
-          adjudicaciones por {p.format(r.personasHumanas)}
-          {p.real && ` desde ${r.constantes?.desde}`}. <Link to="/proveedores">Ver todas las empresas</Link>
-        </p>
+        <Link to="/proveedores">Ver los {count(t.proveedores, "proveedor", "proveedores")}</Link>
       </Section>
 
       <SourceNote origin={r.origen}>

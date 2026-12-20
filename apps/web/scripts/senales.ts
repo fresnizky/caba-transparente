@@ -97,22 +97,22 @@ export function buildSenales(processes: Process[], awards: Award[], origin: Orig
     casos: symbolic.slice(0, CASES).map((p) => processCase(p, `estimado $ ${int(p.estimado!)}`)),
   });
 
-  // 4. Concentration: agencies that bought more than half from one company.
-  const byAgency = new Map<string, { nombre: string; total: number; companies: Map<string, { nombre: string; monto: number }> }>();
+  // 4. Concentration: agencies that bought more than half from one supplier.
+  const byAgency = new Map<string, { nombre: string; total: number; suppliers: Map<string, { nombre: string; monto: number }> }>();
   for (const a of pesos) {
     if (!a.organismoId) continue;
     let agency = byAgency.get(a.organismoId);
-    if (!agency) byAgency.set(a.organismoId, (agency = { nombre: a.organismo ?? a.organismoId, total: 0, companies: new Map() }));
+    if (!agency) byAgency.set(a.organismoId, (agency = { nombre: a.organismo ?? a.organismoId, total: 0, suppliers: new Map() }));
     agency.total += a.monto ?? 0;
-    if (a.proveedorTipo !== "juridica" || !a.cuit) continue;
-    const c = agency.companies.get(a.cuit) ?? { nombre: a.proveedor ?? a.cuit, monto: 0 };
+    if (!a.cuit) continue;
+    const c = agency.suppliers.get(a.cuit) ?? { nombre: a.proveedor ?? a.cuit, monto: 0 };
     c.monto += a.monto ?? 0;
-    agency.companies.set(a.cuit, c);
+    agency.suppliers.set(a.cuit, c);
   }
   const concentrated = [...byAgency]
-    .filter(([, a]) => a.total >= CONCENTRATION_MIN && a.companies.size >= 3)
+    .filter(([, a]) => a.total >= CONCENTRATION_MIN && a.suppliers.size >= 3)
     .map(([id, a]) => {
-      const top = [...a.companies.values()].sort((x, y) => y.monto - x.monto)[0]!;
+      const top = [...a.suppliers.values()].sort((x, y) => y.monto - x.monto)[0]!;
       return { id, nombre: a.nombre, total: a.total, top, share: top.monto / a.total };
     })
     .filter((a) => a.share > 0.5)
@@ -121,10 +121,10 @@ export function buildSenales(processes: Process[], awards: Award[], origin: Orig
     id: "concentracion",
     tema: "A quién se le compra",
     cifra: int(concentrated.length),
-    titulo: "organismos le compraron más de la mitad a una sola empresa",
+    titulo: "organismos le compraron más de la mitad a un solo proveedor",
     descripcion:
-      "Cuando un organismo le compra casi todo a la misma empresa, depende de ella: si los precios suben o el servicio empeora, no tiene a quién más recurrir.",
-    metodo: `Suma de lo adjudicado en pesos por organismo y por empresa, en todo el período. Solo organismos que compraron al menos ${millions(CONCENTRATION_MIN)} y a por lo menos tres empresas. ${source}`,
+      "Cuando un organismo le compra casi todo al mismo proveedor, depende de él: si los precios suben o el servicio empeora, no tiene a quién más recurrir.",
+    metodo: `Suma de lo adjudicado en pesos por organismo y por proveedor, en todo el período. Solo organismos que compraron al menos ${millions(CONCENTRATION_MIN)} y a por lo menos tres proveedores con CUIT. ${source}`,
     matiz:
       "Hay organismos que existen para un solo contrato grande (una concesión, una obra, el transporte): ahí la concentración es esperable.",
     totalCasos: concentrated.length,
