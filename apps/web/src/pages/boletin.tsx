@@ -33,8 +33,8 @@ export function BoletinPage() {
       </Section>
       <SourceNote origin={origen}>
         <p>
-          Sale del índice que publica la API del Boletín, no del texto de los documentos. Los sumarios de los edictos y los que traen un DNI
-          o CUIL no se muestran: nombran a particulares.
+          Sale del índice que publica la API del Boletín, no del texto de los documentos. Los sumarios se muestran completos, como los
+          publica el Boletín, aunque nombren a una persona o traigan su DNI, CUIL o CUIT. Solo se ocultan los datos de salud de una persona.
         </p>
       </SourceNote>
     </div>
@@ -57,7 +57,7 @@ function NormRow({ n }: { n: BulletinNorm }) {
       {n.sumario ? (
         <span className="text-muted text-pretty">{n.sumario}</span>
       ) : (
-        n.oculto && <span className="text-sm italic text-subtle">Sumario oculto: nombra a particulares</span>
+        n.oculto && <span className="text-sm italic text-subtle">Sumario oculto: trae datos de salud de una persona</span>
       )}
       <span className="text-sm text-subtle">{[n.tipo, n.organismo].filter(Boolean).join(" · ")}</span>
     </li>

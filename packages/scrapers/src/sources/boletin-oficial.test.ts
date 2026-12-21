@@ -56,21 +56,17 @@ describe("index", () => {
     expect(parseNormName("Decreto N° 5")).toEqual({ numero: "5", sigla: null, anio: null });
   });
 
-  test("hides the summary of edicts and of any summary with an identity number", () => {
-    expect(summaryFields("Edictos Oficiales", "Sr. Ejemplo, Juan")).toEqual({ sumario: null, sumario_oculto: true });
-    expect(summaryFields("Poder Ejecutivo", "Designa a Persona de Prueba, CUIL 20-12345678-9")).toEqual({
-      sumario: null,
-      sumario_oculto: true,
-    });
-    expect(summaryFields("Poder Ejecutivo", "Designa a Persona de Prueba DNI 12.345.678")).toEqual({ sumario: null, sumario_oculto: true });
-    expect(summaryFields("Poder Ejecutivo", " Aprueba  el pliego ")).toEqual({ sumario: "Aprueba el pliego", sumario_oculto: false });
-    expect(
-      summaryFields("Poder Ejecutivo", "Toma conocimiento de la sentencia en los autos caratulados: Prueba, Juan s/ sucesión"),
-    ).toEqual({
-      sumario: null,
-      sumario_oculto: true,
-    });
-    expect(summaryFields("Licitaciones", null)).toEqual({ sumario: null, sumario_oculto: false });
+  test("publishes every summary in full, even when it names someone (D-17)", () => {
+    for (const summary of [
+      "Sr. Ejemplo, Juan",
+      "Designa a Persona de Prueba, CUIL 20-12345678-9",
+      "Designa a Persona de Prueba DNI 12.345.678",
+      "Toma conocimiento de la sentencia en los autos caratulados: Prueba, Juan s/ sucesión",
+    ]) {
+      expect(summaryFields(summary)).toEqual({ sumario: summary, sumario_oculto: false });
+    }
+    expect(summaryFields(" Aprueba  el pliego ")).toEqual({ sumario: "Aprueba el pliego", sumario_oculto: false });
+    expect(summaryFields(null)).toEqual({ sumario: null, sumario_oculto: false });
   });
 });
 
@@ -108,7 +104,7 @@ describe("files and rows", () => {
       anexos: 1,
       id_sdin: null,
     });
-    expect(norms[2]).toMatchObject({ seccion: "Edictos Oficiales", sumario: null, sumario_oculto: true });
+    expect(norms[2]).toMatchObject({ seccion: "Edictos Oficiales", sumario: "Sr. Ejemplo, Juan", sumario_oculto: false });
     expect(annexes).toEqual([
       {
         boletin_numero: 9000,

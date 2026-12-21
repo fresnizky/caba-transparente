@@ -137,13 +137,13 @@ const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) 
 const amount = (s: string) => (s.trim() === "" ? null : Number(s));
 
 /**
- * Supplier name and CUIT, only for legal entities. Individuals (CUIT 20, 23, 24, 27) and ids that are not a CUIT
- * are published without name or CUIT: their CUIT carries the DNI and they are not profiled (CODING_STANDARDS.md, D-04).
+ * Supplier name and CUIT, for legal entities and individuals alike: being awarded a lot is a public act (D-17). Ids
+ * that are not a valid CUIT are published without name or CUIT (`sin_cuit`): they still count in the totals.
  */
 export function supplierFields(name: string, id: string): Row {
   const cuit = normalizeCuit(id);
   const kind = cuit ? personKind(cuit) : null;
-  if (kind !== "juridica") return { proveedor_tipo: kind ?? "sin_cuit", proveedor_cuit: null, proveedor_nombre: null };
+  if (!kind) return { proveedor_tipo: "sin_cuit", proveedor_cuit: null, proveedor_nombre: null };
   return { proveedor_tipo: kind, proveedor_cuit: cuit, proveedor_nombre: clean(name) };
 }
 
@@ -255,9 +255,9 @@ const AWARD_OUTPUT_COLUMNS = {
   contrato_fin: "Fin del período de contrato (AAAA-MM-DD).",
   contrato_dias: "Duración del contrato en días, según BAC.",
   items: "Cantidad de ítems adjudicados.",
-  proveedor_tipo: "juridica, humana (CUIT 20, 23, 24 o 27) o sin_cuit.",
-  proveedor_cuit: "CUIT del proveedor, 11 dígitos. Solo para personas jurídicas.",
-  proveedor_nombre: "Razón social del proveedor. Solo para personas jurídicas.",
+  proveedor_tipo: "juridica (CUIT 30, 33 o 34), humana (CUIT 20, 23, 24 o 27) o sin_cuit (la Ciudad no publica un CUIT válido).",
+  proveedor_cuit: "CUIT del proveedor, 11 dígitos, con el dígito verificador controlado. Vacío si es sin_cuit.",
+  proveedor_nombre: "Razón social o nombre del proveedor. Vacío si es sin_cuit.",
   unidad_ejecutora_id: "Código de la unidad ejecutora que compra.",
   unidad_ejecutora: "Nombre de la unidad ejecutora.",
   procedimiento: "Tipo de procedimiento según BAC.",
@@ -344,7 +344,7 @@ async function processAll(): Promise<void> {
   const notes = [
     "BAC publica una fila por ítem; acá hay una fila por proceso o por lote adjudicado.",
     "Montos nominales en la moneda de cada fila: no se convierten ni se ajustan por inflación.",
-    "Los títulos que nombran a un paciente (compras de hospitales para una persona) se ocultan; la detección es por marcas y puede dejar pasar alguno (D-04 en docs/decisiones.md).",
+    "Los títulos que nombran a un paciente (compras de hospitales para una persona) se ocultan: son datos de salud. La detección es por marcas y puede dejar pasar alguno (D-17 en docs/decisiones.md).",
   ];
   const processCounts = await writeProcessedByYear(SOURCE, "procesos", processRows, {
     titulo: "Buenos Aires Compras: procesos de compra",
@@ -362,7 +362,10 @@ async function processAll(): Promise<void> {
     licencia: LICENSE,
     originales: [award, tender],
     columnas: AWARD_OUTPUT_COLUMNS,
-    notas: [...notes, "De los proveedores que son personas humanas no se publican nombre ni CUIT (D-04 en docs/decisiones.md)."],
+    notas: [
+      ...notes,
+      "Los proveedores se publican con nombre y CUIT, sean empresas o personas humanas (D-17 en docs/decisiones.md). Si el id que publica la Ciudad no es un CUIT válido (dígito verificador incluido), el proveedor es sin_cuit y no se nombra.",
+    ],
   });
 
   console.log(`procesos: ${processRows.length} (${[...processCounts].map(([y, n]) => `${y}: ${n}`).join(", ")})`);

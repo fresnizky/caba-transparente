@@ -57,13 +57,21 @@ describe("supplierFields", () => {
     });
   });
 
-  test("drops name and CUIT of individuals and of ids that are not a CUIT", () => {
-    expect(supplierFields("Persona de Prueba", "27-00000000-0")).toEqual({
+  test("keeps name and normalized CUIT of individuals", () => {
+    expect(supplierFields(" Persona  de Prueba", "27-00000000-6")).toEqual({
       proveedor_tipo: "humana",
-      proveedor_cuit: null,
-      proveedor_nombre: null,
+      proveedor_cuit: "27000000006",
+      proveedor_nombre: "Persona de Prueba",
     });
-    expect(supplierFields("Proveedor sin CUIT", "")).toEqual({ proveedor_tipo: "sin_cuit", proveedor_cuit: null, proveedor_nombre: null });
+  });
+
+  test("drops name and CUIT of ids that are not a valid CUIT", () => {
+    const unidentified = { proveedor_tipo: "sin_cuit", proveedor_cuit: null, proveedor_nombre: null };
+    expect(supplierFields("Proveedor sin CUIT", "")).toEqual(unidentified);
+    // Wrong check digit: it could be someone else's CUIL.
+    expect(supplierFields("Persona de Prueba", "27-00000000-0")).toEqual(unidentified);
+    // Valid check digit, but a prefix that is neither a legal entity nor an individual.
+    expect(supplierFields("Proveedor de Prueba", "50-00000000-8")).toEqual(unidentified);
   });
 });
 

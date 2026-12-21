@@ -14,14 +14,25 @@ export const finiteNumber = (v: unknown): number | null => (typeof v === "number
 /** Number written in Argentine format: dot for thousands and comma for decimals ("1.234,56" → 1234.56). */
 export const parseArNumber = (s: string) => Number(s.replaceAll(".", "").replace(",", "."));
 
-/** CUIT/CUIL as 11 digits ("30-54168237-2" → "30541682372"), or null if it does not have 11 digits. */
+const CUIT_WEIGHTS = [5, 4, 3, 2, 7, 6, 5, 4, 3, 2];
+
+/**
+ * CUIT/CUIL as 11 digits ("30-54168237-2" → "30541682372"), or null if it does not have 11 digits or its check digit
+ * does not match: a mistyped CUIT could be someone else's CUIL.
+ */
 export function normalizeCuit(raw: string): string | null {
   const digits = raw.replace(/\D/g, "");
-  return digits.length === 11 ? digits : null;
+  if (digits.length !== 11) return null;
+  const sum = CUIT_WEIGHTS.reduce((acc, weight, i) => acc + weight * Number(digits[i]), 0);
+  const check = (11 - (sum % 11)) % 11;
+  return check === Number(digits[10]) ? digits : null;
 }
 
-/** Legal entities (30, 33, 34) versus individuals (20, 23, 24, 27), by CUIT prefix. Individuals are never profiled. */
-export function personKind(cuit: string): "juridica" | "humana" | null {
+/** "juridica" for a legal entity, "humana" for an individual: the `proveedor_tipo` of a supplier with a valid CUIT. */
+export type PersonKind = "juridica" | "humana";
+
+/** Legal entities (30, 33, 34) versus individuals (20, 23, 24, 27), by CUIT prefix. */
+export function personKind(cuit: string): PersonKind | null {
   if (/^(30|33|34)/.test(cuit)) return "juridica";
   if (/^(20|23|24|27)/.test(cuit)) return "humana";
   return null;

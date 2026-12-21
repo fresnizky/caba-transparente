@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import { Layout } from "./components/layout.tsx";
 import { RouteError, RouteNotFound } from "./components/route-states.tsx";
 import { loadData } from "./lib.ts";
+import { supplierDataPath } from "./names.ts";
 import "./styles.css";
 import type {
   AgencyDetail,
@@ -81,8 +82,7 @@ const proveedoresRoute = createRoute({
 const proveedorRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/proveedores/$cuit",
-  // Only CUITs of companies have a page: anything else is a 404 without asking the server.
-  loader: ({ params }) => loadData<SupplierDetail>(`compras/proveedores/${/^3\d{10}$/.test(params.cuit) ? params.cuit : "-"}.json`),
+  loader: ({ params }) => loadData<SupplierDetail>(supplierDataPath(params.cuit)),
   component: page(() => import("./pages/proveedores.tsx"), "ProveedorPage"),
 });
 

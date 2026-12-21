@@ -36,7 +36,7 @@ Dónde viven los originales: ver D-05.
 
 ## D-04. Datos personales (abierta)
 
-**Fecha:** 18/10/2026 · **Estado:** abierta. Se decide con ejemplos concretos de cada fuente, después de las primeras descargas.
+**Fecha:** 18/10/2026 · **Estado:** abierta solo para los originales: qué guardan nuestra copia y el espejo. Qué se publica de una persona en los procesados y en la web lo decidió [D-17](#d-17-datos-personales-se-publica-lo-que-publica-el-estado). Se decide con ejemplos concretos de cada fuente, después de las primeras descargas.
 
 **Qué hay que decidir:** qué hacer con DNI, CUIL, edad, domicilio, mail y datos de familiares cuando el original del Estado los trae. Esto incluye si nuestra copia y el espejo de archive.org guardan el original completo o una versión sin esos datos, si se pide captura a la Wayback Machine y cómo se trata a los proveedores que son personas humanas.
 
@@ -47,7 +47,7 @@ Dónde viven los originales: ver D-05.
 - `autoridades-superiores`: dataset con CUIL, edad y mail de cada funcionario.
 - `boletin-oficial`: PDFs de publicación obligatoria. En una muestra de tres ediciones (20/10/2026) aparecen 590 CUIL y 207 DNI de personas: los traen la mayoría de las normas de personal (designaciones, renuncias, licencias), algunas compras a personas humanas, nóminas y los edictos, que además nombran a particulares y a sus familiares en el propio sumario. Decidido el 20/10/2026:
   - **Copia fiel.** Es una publicación oficial obligatoria: los PDF se guardan tal cual se publicaron, en R2 y en archive.org. Para simplificar hay una sola lista (`RAW_EXCLUDED`): lo que no va a R2 tampoco va a archive.org, y el Boletín va a los dos.
-  - **Procesados sin datos del texto.** Se publica el índice de la API (sección, tipo, organismo, nombre, sumario, enlaces). El sumario de los edictos no se publica, ni ningún sumario con un DNI o CUIL.
+  - **Procesados sin datos del texto.** Se publica el índice de la API (sección, tipo, organismo, nombre, sumario, enlaces), no el texto de los PDF. Desde [D-17](#d-17-datos-personales-se-publica-lo-que-publica-el-estado), los sumarios se publican completos, también los de los edictos y los que traen un DNI o CUIL.
   - **Pedidos de retiro.** Antes de la primera versión pública se publica un mail para pedir que se retire un documento.
 - `compras-bac`: nombre y CUIT de proveedores que son personas humanas (20, 23, 24, 27), y nombres de pacientes (a veces con historia clínica o DNI) en los títulos de compras de hospitales. Para los títulos se decidió el 19/10/2026: se ocultan los que tienen marcas de un paciente (PTE, PCTE, PACIENTE, PAC, HC, DNI, CUIL, ayuda médica y sus abreviaturas, inicial seguida de un DNI) y la columna `titulo_oculto` lo indica. Son unos 11.000 procesos (13 %). La detección por marcas deja pasar algunos títulos sin marca; cuando aparece una marca nueva se agrega a `PERSONAL_DATA` (`compras-bac.ts`) y se reprocesa desde `data/raw/`. Los procesados se publican en R2, donde la versión corregida reemplaza a la anterior (D-03).
 
@@ -56,8 +56,8 @@ Dónde viven los originales: ver D-05.
 **Mientras esté abierta:**
 
 - Los originales de fuentes con datos personales se descargan solo a `data/raw/` local; no se suben a R2 ni a archive.org. La excepción son las publicaciones oficiales obligatorias, como el Boletín Oficial, que se guardan como copia fiel.
-- Los datos procesados y la web no muestran DNI, CUIL, edad, domicilio, mail ni datos de familiares.
-- A los proveedores que son personas humanas no se los perfila.
+
+Qué muestran los datos procesados y la web: ver [D-17](#d-17-datos-personales-se-publica-lo-que-publica-el-estado).
 
 ## D-05. Originales en Cloudflare R2, con segunda copia en archive.org
 
@@ -144,14 +144,14 @@ Se trabaja como un equipo desde el primer día, aunque hoy haya una sola persona
 **Fecha:** 21/10/2026
 
 - `apps/web` es una aplicación React 19 con Vite, TanStack Router y Tailwind 4, el mismo stack que Mendoza Transparente, para poder seguir trayendo ideas y piezas de ahí.
-- Antes de servir o construir, `apps/web/scripts/build-data.ts` lee `data/processed/`, los manifests y `data/curado/`, y escribe JSON en `apps/web/public/data/`: un archivo por página (resumen, un archivo por organismo y por empresa, señales, catálogo). La web no hace cuentas: solo muestra.
+- Antes de servir o construir, `apps/web/scripts/build-data.ts` lee `data/processed/`, los manifests y `data/curado/`, y escribe JSON en `apps/web/public/data/`: un archivo por página (resumen, un archivo por organismo y por proveedor, señales, catálogo). La web no hace cuentas: solo muestra.
 - Los JSON se generan en cada build y no van a git, igual que los procesados (D-04, D-05). En desarrollo se leen de `data/` o de la carpeta que diga `CT_DATA_DIR`.
 - Por ahora es una SPA: Cloudflare Pages sirve `index.html` para cualquier ruta (`public/_redirects`). Las páginas pre-generadas para buscadores (D-06) se agregan antes de la versión pública.
 - Turborepo sigue sin hacer falta (D-02): hay una sola app y `bun run --filter` alcanza.
 
-**Por qué:** las cuentas (sumas, señales) se hacen una vez sobre los CSV completos, que no entran en el navegador, y quedan probadas con `bun test`. Cada página baja solo lo suyo: la más pesada, la lista de empresas, pesa unos 500 KB sin comprimir.
+**Por qué:** las cuentas (sumas, señales) se hacen una vez sobre los CSV completos, que no entran en el navegador, y quedan probadas con `bun test`. Cada página baja solo lo suyo: la más pesada, la lista de proveedores, pesaba unos 500 KB sin comprimir antes de sumar a las personas humanas (D-17).
 
-**Qué la haría cambiar:** que el build supere el cupo de archivos de Cloudflare (hoy son unos 3.800 de 20.000, casi todos fichas de empresas) o que haga falta buscar dentro de los procesos, que no entran en un JSON por página.
+**Qué la haría cambiar:** que el build supere el cupo de archivos de Cloudflare (eran unos 3.800 de 20.000, casi todos fichas de proveedores, antes de sumar las de las personas humanas por D-17) o que haga falta buscar dentro de los procesos, que no entran en un JSON por página.
 
 ## D-15. Pesos constantes con el IPC de INDEC, sin empalmes
 
@@ -175,7 +175,23 @@ Se trabaja como un equipo desde el primer día, aunque hoy haya una sola persona
 
 **Por qué:** desde 2023 pesan: en 2025 hubo unos US$ 104 millones, cerca del 20 % de lo adjudicado en pesos. Dejarlas fuera del gráfico lo hacía ver más chico de lo que fue.
 
+## D-17. Datos personales: se publica lo que publica el Estado
+
+**Fecha:** 20/12/2026 · ampliada el 21/12/2026 a toda persona que nombre una fuente
+
+Lo que una fuente oficial publica sobre una persona se publica: nombre, DNI, CUIL o CUIT. Vale para todas las fuentes.
+
+- **Proveedores.** Las personas humanas (CUIT 20, 23, 24, 27) se publican igual que las empresas: nombre, CUIT completo, ficha propia, fila en las listas y nombre en las señales. Vale para Buenos Aires Compras, `ba-obras` y lo que venga del Boletín.
+- **Boletín Oficial.** Los sumarios se publican completos, aunque traigan nombre, DNI, CUIL o CUIT. Incluye las secciones «Edictos Oficiales» y «Edictos Particulares» y los sumarios que citan una causa por su carátula. La columna `sumario_oculto` se mantiene, porque es parte del contrato de los procesados y es donde iría la excepción de salud, pero hoy no se oculta ningún sumario: todavía no hay detección de datos de salud para el Boletín.
+- **CUIT válido.** Antes de tratar un id como CUIT se controla su dígito verificador (`normalizeCuit`). Si no valida, el proveedor es `sin_cuit`: cuenta en los totales, pero sin nombre, CUIT ni ficha. Las listas de organismos y la señal de concentración lo dejan afuera, con una nota que dice cuánto suma. No se verifica que el CUIT sea de esa persona: haría falta un servicio externo y queda fuera de esta etapa.
+- **Única excepción: los datos de salud.** No se publican aunque estén en una fuente pública. Los títulos de compras que nombran a un paciente siguen ocultos (`titulo_oculto`, `PERSONAL_DATA` en `compras-bac.ts`), sin cambios.
+- **Solo lo que el Estado publica.** Sigue igual: no se pasa un login ni un captcha, y no se guarda lo que se expuso por error.
+
+**Por qué:** contratar con el Estado y lo que se publica en el Boletín son actos públicos, y el Estado ya publica esos datos en Buenos Aires Compras y en el Boletín. Ocultarlos dejaba afuera a 933 de los 4.524 proveedores de Buenos Aires Compras (32.384 adjudicaciones), y más en obra pública. Los datos de salud son la excepción porque son datos sensibles (Ley 25.326), y que aparezcan suele ser un descuido del organismo.
+
+**Qué no cambia:** qué se archiva de los originales sigue abierto en D-04 (`RAW_EXCLUDED`).
+
 ## Abiertas
 
-- **Datos personales.** Ver D-04.
+- **Datos personales: los originales.** Qué guardan nuestra copia y el espejo de las fuentes con datos personales. Ver D-04.
 - **Acceso desde la nube.** Probado el 18/10/2026: todos los sitios relevados responden desde GitHub Actions salvo Estadística de la Ciudad, que también falla desde Argentina (sitio inestable). Por ahora no hace falta proxy. Detalle en `docs/relevamiento-fuentes.md`.

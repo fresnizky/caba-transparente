@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { agencyName } from "../src/names.ts";
+import { agencyName, supplierDataPath } from "../src/names.ts";
 import type { Origin } from "../src/types.ts";
 import { buildConverter } from "./cambio.ts";
 import { type Award, buildCompras, coverage, type Process, toAward, toProcess } from "./compras.ts";
@@ -53,12 +53,22 @@ describe("toProcess and toAward", () => {
     expect(toAward({ ocid: "o-2", proceso_id: "P-1", moneda: "USD", monto: "10" }, processes).moneda).toBe("USD");
   });
 
-  test("an individual never carries CUIT or name, even if the row had them", () => {
+  test("an individual carries its CUIT and name, like a legal entity", () => {
     const a = toAward(
-      { ocid: "o-3", proceso_id: "P-1", proveedor_tipo: "humana", proveedor_cuit: "20123456786", proveedor_nombre: "X" },
+      { ocid: "o-3", proceso_id: "P-1", proveedor_tipo: "humana", proveedor_cuit: "20123456786", proveedor_nombre: "Persona de Prueba" },
       processes,
     );
-    expect(a).toMatchObject({ proveedorTipo: "humana", cuit: null, proveedor: null });
+    expect(a).toMatchObject({ proveedorTipo: "humana", cuit: "20123456786", proveedor: "Persona de Prueba" });
+  });
+
+  test("a supplier without a valid CUIT never carries CUIT or name, even if the row had them", () => {
+    for (const proveedor_tipo of ["sin_cuit", "", "otro"]) {
+      const a = toAward(
+        { ocid: "o-4", proceso_id: "P-1", proveedor_tipo, proveedor_cuit: "20123456786", proveedor_nombre: "X" },
+        processes,
+      );
+      expect(a).toMatchObject({ proveedorTipo: "sin_cuit", cuit: null, proveedor: null });
+    }
   });
 });
 
@@ -72,25 +82,40 @@ describe("buildCompras", () => {
     award({ ocid: "o-1", procesoId: "P-1", monto: 3_000_000 }),
     award({ ocid: "o-2", procesoId: "P-2", monto: 1_000_000, procedimiento: "CONTRATACION DIRECTA" }),
     award({ ocid: "o-3", procesoId: "P-3", monto: 500, moneda: "USD" }),
-    award({ ocid: "o-4", procesoId: "P-1", monto: 2_000_000, proveedorTipo: "humana", cuit: null, proveedor: null }),
+    award({
+      ocid: "o-4",
+      procesoId: "P-1",
+      monto: 2_000_000,
+      proveedorTipo: "humana",
+      cuit: "20000000001",
+      proveedor: "Persona de Prueba",
+    }),
+    award({ ocid: "o-5", procesoId: "P-1", monto: 400_000, proveedorTipo: "sin_cuit", cuit: null, proveedor: null }),
   ];
   const pages = buildCompras(processes, awards, origin);
 
   test("peso totals do not add other currencies, which are kept apart", () => {
-    expect(pages.summary.totales.montoArs).toBe(6_000_000);
+    expect(pages.summary.totales.montoArs).toBe(6_400_000);
     expect(pages.summary.totales.otrasMonedas).toEqual({ USD: 500 });
   });
 
-  test("individuals are only a total: no supplier page and no row in an agency", () => {
-    expect(pages.suppliers.map((s) => s.cuit)).toEqual(["30111111118"]);
-    expect(pages.summary.personasHumanas).toMatchObject({ adjudicaciones: 1, montoArs: 2_000_000, montoReal: null });
-    const agency = pages.agencyDetails[0]!;
-    expect(agency.proveedores.map((p) => p.cuit)).toEqual(["30111111118"]);
-    expect(agency.personasHumanas.montoArs).toBe(2_000_000);
+  test("individuals have a supplier page and a row in their agency, like legal entities", () => {
+    expect(pages.suppliers.map((s) => [s.cuit, s.nombre])).toEqual([
+      ["30111111118", "EMPRESA S.A."],
+      ["20000000001", "Persona de Prueba"],
+    ]);
+    expect(pages.supplierDetails.find((s) => s.cuit === "20000000001")).toMatchObject({ montoArs: 2_000_000, adjudicaciones: 1 });
+    expect(pages.agencyDetails[0]!.proveedores.map((p) => p.cuit)).toEqual(["30111111118", "20000000001"]);
+    expect(pages.summary.totales.proveedores).toBe(2);
+  });
+
+  test("suppliers without a valid CUIT are only a total, in the summary and in their agency", () => {
+    expect(pages.summary.sinCuit).toMatchObject({ adjudicaciones: 1, montoArs: 400_000, montoReal: null });
+    expect(pages.agencyDetails[0]!.sinCuit).toMatchObject({ adjudicaciones: 1, montoArs: 400_000 });
   });
 
   test("direct contracting is measured by amount", () => {
-    expect(pages.agencies[0]!.directaMonto).toBeCloseTo(1 / 6);
+    expect(pages.agencies[0]!.directaMonto).toBeCloseTo(1 / 6.4);
   });
 
   test("the current year is not complete until mid December", () => {
@@ -100,20 +125,21 @@ describe("buildCompras", () => {
 });
 
 describe("buildSenales", () => {
-  const big = (i: number, cuit: string, monto: number) =>
-    award({ ocid: `c-${i}`, procesoId: `C-${i}`, organismoId: "2", organismo: "ENTE", cuit, proveedor: cuit, monto });
+  const big = (i: number, monto: number, a: Partial<Pick<Award, "proveedorTipo" | "cuit" | "proveedor">>) =>
+    award({ ocid: `c-${i}`, procesoId: `C-${i}`, organismoId: "2", organismo: "ENTE", monto, ...a });
   const processes = [
     process({ id: "P-1", estimado: 1_000_000 }),
     process({ id: "P-2", estimado: 500 }),
     process({ id: "P-3", estado: "unsuccessful" }),
-    ...[1, 2, 3].map((i) => process({ id: `C-${i}`, organismoId: "2", organismo: "ENTE", estimado: 0 })),
+    ...[1, 2, 3, 4].map((i) => process({ id: `C-${i}`, organismoId: "2", organismo: "ENTE", estimado: 0 })),
   ];
   const awards = [
     award({ ocid: "o-1", procesoId: "P-1", monto: 2_500_000 }),
     award({ ocid: "o-2", procesoId: "P-2", monto: 200_000 }),
-    big(1, "30000000001", 900_000_000),
-    big(2, "30000000002", 50_000_000),
-    big(3, "30000000003", 50_000_000),
+    big(1, 900_000_000, { proveedorTipo: "humana", cuit: "20000000001", proveedor: "Persona de Prueba" }),
+    big(2, 50_000_000, { cuit: "30000000002", proveedor: "EMPRESA DOS S.A." }),
+    big(3, 50_000_000, { cuit: "30000000003", proveedor: "EMPRESA TRES S.A." }),
+    big(4, 1_000_000_000, { proveedorTipo: "sin_cuit", cuit: null, proveedor: null }),
   ];
   const signals = Object.fromEntries(buildSenales(processes, awards, origin).senales.map((s) => [s.id, s]));
 
@@ -125,14 +151,19 @@ describe("buildSenales", () => {
     expect(signals["estimado-simbolico"]!.totalCasos).toBe(1);
   });
 
-  test("concentration names the agency and its company, above the minimum amount", () => {
+  test("concentration names the agency and its supplier, individuals included, above the minimum amount", () => {
     const c = signals.concentracion!;
     expect(c.totalCasos).toBe(1);
-    expect(c.casos[0]).toMatchObject({ titulo: "Ente", organismoId: "2" });
+    expect(c.casos[0]).toMatchObject({ titulo: "Ente", organismoId: "2", monto: 900_000_000 });
+    expect(c.casos[0]!.detalle).toStartWith("Persona de Prueba se llevó el 90 % de $ 1.000 millones");
+  });
+
+  test("concentration leaves suppliers without a valid CUIT out, and says so", () => {
+    expect(signals.concentracion!.casos[0]!.detalle).toEndWith("sin contar $ 1.000 millones adjudicados a proveedores sin CUIT válido");
   });
 
   test("unsuccessful processes", () => {
-    expect(signals.fracasadas!.cifra).toBe("1 de cada 6");
+    expect(signals.fracasadas!.cifra).toBe("1 de cada 7");
   });
 
   test("the method cites the period from the first to the last year of the processes", () => {
@@ -225,4 +256,10 @@ describe("other currencies in the yearly rows", () => {
   test("without rates there is nothing converted", () => {
     expect(buildCompras(processes, awards, origin).summary.porAnio[0]!.otras).toBeNull();
   });
+});
+
+test("supplier pages exist for legal entities and individuals, and anything else is a missing file", () => {
+  expect(supplierDataPath("30111111118")).toBe("compras/proveedores/30111111118.json");
+  expect(supplierDataPath("20000000001")).toBe("compras/proveedores/20000000001.json");
+  for (const cuit of ["50000000008", "2000000000", "../resumen", "abc"]) expect(supplierDataPath(cuit)).toBe("compras/proveedores/-.json");
 });

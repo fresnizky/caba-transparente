@@ -81,8 +81,9 @@ export function ComoLeerPage() {
 
       <Item title="Datos personales">
         <p>
-          De las empresas se muestran razón social, CUIT y lo que ganaron. Las personas humanas que le venden a la Ciudad (CUIT que empieza
-          con 20, 23, 24 o 27) solo aparecen en los totales: su CUIT lleva el DNI y no armamos fichas de particulares.
+          De cada proveedor, empresa o persona humana, se muestran nombre, CUIT y lo que ganó: que el Estado le adjudique una compra es un
+          acto público, y la Ciudad ya publica esos datos. Si la Ciudad no publica un CUIT válido, el proveedor cuenta en los totales pero
+          no se nombra.
         </p>
         <p>
           Algunos hospitales ponen en el título de la compra el nombre del paciente para el que compran. Esos títulos se ocultan y se marcan
