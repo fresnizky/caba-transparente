@@ -1,6 +1,6 @@
 /**
- * Sources whose official documents carry personal data that is not published (D-04, D-17). Their originals stay in
- * data/raw only: they are not uploaded to R2 (`subir-r2`) nor to archive.org, and nothing is sent to the Wayback Machine
+ * Sources whose official documents carry personal data. While D-04 is open for originals, theirs stay in data/raw
+ * only: they are not uploaded to R2 (`subir-r2`) nor to archive.org, and nothing is sent to the Wayback Machine
  * (which keeps the original as published) (`archivar`). Their processed data is published as usual.
  */
 export const RAW_EXCLUDED: Record<string, string> = {

@@ -261,5 +261,6 @@ describe("other currencies in the yearly rows", () => {
 test("supplier pages exist for legal entities and individuals, and anything else is a missing file", () => {
   expect(supplierDataPath("30111111118")).toBe("compras/proveedores/30111111118.json");
   expect(supplierDataPath("20000000001")).toBe("compras/proveedores/20000000001.json");
-  for (const cuit of ["50000000008", "2000000000", "../resumen", "abc"]) expect(supplierDataPath(cuit)).toBe("compras/proveedores/-.json");
+  for (const cuit of ["50000000008", "20000000002", "2000000000", "../resumen", "abc"])
+    expect(supplierDataPath(cuit)).toBe("compras/proveedores/-.json");
 });

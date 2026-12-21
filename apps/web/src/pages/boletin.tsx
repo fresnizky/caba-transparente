@@ -57,7 +57,7 @@ function NormRow({ n }: { n: BulletinNorm }) {
       {n.sumario ? (
         <span className="text-muted text-pretty">{n.sumario}</span>
       ) : (
-        n.oculto && <span className="text-sm italic text-subtle">Sumario oculto: trae datos de salud de una persona</span>
+        n.oculto && <span className="text-sm italic text-subtle">Sumario oculto: ver el documento</span>
       )}
       <span className="text-sm text-subtle">{[n.tipo, n.organismo].filter(Boolean).join(" · ")}</span>
     </li>

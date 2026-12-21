@@ -76,11 +76,13 @@ export function ProveedoresPage() {
       ) : (
         <Empty>Ningún proveedor coincide con «{query}».</Empty>
       )}
-      <p className="text-sm text-muted">
-        No están en esta lista los proveedores para los que la Ciudad no publica un CUIT válido: sumaron{" "}
-        {count(resumen.sinCuit.adjudicaciones, "adjudicación", "adjudicaciones")} por {pesos.format(resumen.sinCuit)}
-        {pesos.real && ` desde ${resumen.constantes?.desde}`}.
-      </p>
+      {resumen.sinCuit.adjudicaciones > 0 && (
+        <p className="text-sm text-muted">
+          No están en esta lista los proveedores para los que la Ciudad no publica un CUIT válido: sumaron{" "}
+          {count(resumen.sinCuit.adjudicaciones, "adjudicación", "adjudicaciones")} por {pesos.format(resumen.sinCuit)}
+          {pesos.real && ` desde ${resumen.constantes?.desde}`}.
+        </p>
+      )}
     </div>
   );
 }

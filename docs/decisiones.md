@@ -38,7 +38,7 @@ Dónde viven los originales: ver D-05.
 
 **Fecha:** 18/10/2026 · **Estado:** abierta solo para los originales: qué guardan nuestra copia y el espejo. Qué se publica de una persona en los procesados y en la web lo decidió [D-17](#d-17-datos-personales-se-publica-lo-que-publica-el-estado). Se decide con ejemplos concretos de cada fuente, después de las primeras descargas.
 
-**Qué hay que decidir:** qué hacer con DNI, CUIL, edad, domicilio, mail y datos de familiares cuando el original del Estado los trae. Esto incluye si nuestra copia y el espejo de archive.org guardan el original completo o una versión sin esos datos, si se pide captura a la Wayback Machine y cómo se trata a los proveedores que son personas humanas.
+**Qué hay que decidir:** qué hacer con DNI, CUIL, edad, domicilio, mail y datos de familiares cuando el original del Estado los trae. Esto incluye si nuestra copia y el espejo de archive.org guardan el original completo o una versión sin esos datos, si se pide captura a la Wayback Machine y cómo se trata a los proveedores que son personas humanas (esto último lo decidió D-17).
 
 **La tensión:** el enlace oficial (D-08) muestra el original completo, así que quitar los datos de nuestra copia no los oculta. Pero nuestras copias duran más que la del Estado, acumulan todas las versiones a lo largo de los años y en archive.org son casi imposibles de borrar. Además, una copia redactada deja de ser fiel al original, que es lo que da valor al archivo.
 
