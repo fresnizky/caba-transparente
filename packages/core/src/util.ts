@@ -20,7 +20,7 @@ export function normalizeCuit(raw: string): string | null {
   return digits.length === 11 ? digits : null;
 }
 
-/** Legal entities (30, 33, 34) versus individuals (20, 23, 24, 27), by CUIT prefix. Both are published as suppliers (D-17). */
+/** Legal entities (30, 33, 34) versus individuals (20, 23, 24, 27), by CUIT prefix. Individuals are never profiled. */
 export function personKind(cuit: string): "juridica" | "humana" | null {
   if (/^(30|33|34)/.test(cuit)) return "juridica";
   if (/^(20|23|24|27)/.test(cuit)) return "humana";

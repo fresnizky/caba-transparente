@@ -5,5 +5,5 @@
  */
 export const RAW_EXCLUDED: Record<string, string> = {
   "autoridades-superiores": "the official CSV has CUIL, age and email of every official (D-04)",
-  "compras-bac": "the official CSVs name patients in the titles of hospital purchases (D-04)",
+  "compras-bac": "the official CSVs have name and CUIT of suppliers who are individuals (D-04)",
 };

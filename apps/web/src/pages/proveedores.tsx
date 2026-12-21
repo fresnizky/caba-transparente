@@ -44,15 +44,15 @@ export function ProveedoresPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader topic="Proveedores" title="¿A quién le compra la Ciudad?">
-        Los {int(proveedores.length)} proveedores, empresas y personas humanas, que ganaron al menos una compra en Buenos Aires Compras,
-        ordenados por lo que se les adjudicó.
+      <PageHeader topic="Proveedores" title="¿A qué empresas les compra la Ciudad?">
+        Las {int(proveedores.length)} empresas que ganaron al menos una compra en Buenos Aires Compras, ordenadas por lo que se les
+        adjudicó.
       </PageHeader>
       <PesosToggle constantes={resumen.constantes} />
-      <SearchInput label="Buscar por nombre, razón social o CUIT" value={query} onChange={setQuery} />
+      <SearchInput label="Buscar por razón social o CUIT" value={query} onChange={setQuery} />
       {matches.length ? (
         <>
-          <Table head={["Proveedor", "Adjudicado", "Adjudicaciones", "Organismos", "Años"]}>
+          <Table head={["Empresa", "Adjudicado", "Adjudicaciones", "Organismos", "Años"]}>
             {matches.slice(0, SHOWN).map((p) => (
               <tr key={p.cuit}>
                 <Cell first>
@@ -74,8 +74,14 @@ export function ProveedoresPage() {
           )}
         </>
       ) : (
-        <Empty>Ningún proveedor coincide con «{query}».</Empty>
+        <Empty>Ninguna empresa coincide con «{query}».</Empty>
       )}
+      <p className="text-sm text-muted">
+        Las personas humanas que le venden a la Ciudad (CUIT que empieza con 20, 23, 24 o 27) no están en esta lista: su CUIT lleva el DNI y
+        no se perfila a particulares. Entre todas sumaron {count(resumen.personasHumanas.adjudicaciones, "adjudicación", "adjudicaciones")}{" "}
+        por {pesos.format(resumen.personasHumanas)}
+        {pesos.real && ` desde ${resumen.constantes?.desde}`}.
+      </p>
     </div>
   );
 }
