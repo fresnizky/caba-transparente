@@ -39,9 +39,9 @@ Estructura:
 - El CUIT del proveedor viene en dos formatos (`30-54168237-2` y `27035690218`): se normaliza con `normalizeCuit()`.
 - El `ocid` tiene prefijo `ocds-bulbcf-`.
 
-Datos personales (D-04):
+Datos personales (D-04, D-17):
 
-- **Proveedores personas humanas:** 933 de 4.524 proveedores distintos (32.384 adjudicaciones) tienen CUIT 20, 23, 24 o 27. `award.csv`, `parties.csv` y `contracts.csv` traen su nombre y CUIT. En `contracts.csv`, `signatories` es el proveedor, no un funcionario.
+- **Proveedores personas humanas:** 933 de 4.524 proveedores distintos (32.384 adjudicaciones) tienen CUIT 20, 23, 24 o 27. `award.csv`, `parties.csv` y `contracts.csv` traen su nombre y CUIT. En `contracts.csv`, `signatories` es el proveedor, no un funcionario. Desde D-17 se publican igual que las empresas, con nombre, CUIT y ficha propia. Un id sin dígito verificador válido se publica como `sin_cuit`, sin nombre ni CUIT.
 - **Pacientes en los títulos:** muchas compras de hospitales llevan en el título el nombre del paciente para el que se compra (prótesis, medicamentos), a veces con número de historia clínica o DNI. Es un dato de salud asociado a una persona. Las formas más comunes son «PTE.», «PCTE:», «PACIENTE», «PAC.», «HC Nº», «DNI», «AYUDA MÉDICA» o «AY. MÉD.», «A.M.», y apellido con inicial seguido del DNI sin rótulo. Con esas marcas se ocultan 10.974 de 82.115 procesos (13,4 %); en una revisión a mano de títulos de hospitales con forma «APELLIDO, NOMBRE» apareció alguno sin ninguna marca (D-04).
 - `parties.csv` no trae domicilio ni contacto de los proveedores: los domicilios y mails son de las unidades compradoras.
 
@@ -74,7 +74,7 @@ Muestra del 20/10/2026 (ediciones del 20/10, 13/10 y 15/09/2026):
 - Cada edición trae entre 400 y 500 normas y avisos. El índice siempre tiene tres niveles: sección, tipo y organismo. Todos los nombres siguen la forma «N° número/sigla/año», salvo algún decreto que trae solo el número.
 - **Archivos por edición:** el PDF completo (`url_boletin`, que es `documentosboletinoficial.buenosaires.gob.ar/publico/AAAAMMDD.pdf`, de 7 a 11 MB y unas 600 páginas), la separata (`AAAAMMDDax.pdf`, unos 1,7 MB) y los **anexos de cada norma, que no están en la separata**: el 20/10 eran 176 PDF de unos 270 KB en promedio (de 60 KB a 1,7 MB). Con anexos, una edición pesa unos 55 MB y lleva unos 180 pedidos.
 - Los PDF del boletín se comprimen bien con gzip (entre 40 y 55 % menos); los anexos, poco.
-- **Datos personales:** en las tres ediciones, 590 CUIL y 207 DNI de personas en el texto de los PDF. Los traen 86 de 133 normas de personal (designaciones, renuncias, licencias, sueldos: el CUIL del agente), 23 de 174 de compras (proveedores personas humanas), nóminas (una de graduados traía 152 CUIL) y los edictos, cuyos sumarios nombran a particulares, a veces con su domicilio o a sus familiares. Decisión en D-04.
+- **Datos personales:** en las tres ediciones, 590 CUIL y 207 DNI de personas en el texto de los PDF. Los traen 86 de 133 normas de personal (designaciones, renuncias, licencias, sueldos: el CUIL del agente), 23 de 174 de compras (proveedores personas humanas), nóminas (una de graduados traía 152 CUIL) y los edictos, cuyos sumarios nombran a particulares, a veces con su domicilio o a sus familiares. Los PDF se archivan como copia fiel (D-04) y los sumarios se publican completos, también los de los edictos (D-17).
 
 ## Funcionarios y gobierno
 

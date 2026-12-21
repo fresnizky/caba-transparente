@@ -10,7 +10,7 @@ fuentes:
     url: https://data.buenosaires.gob.ar/dataset/buenos-aires-compras
     formato: CSV (OCDS aplanado), JSON, XLSX
     frecuencia: trimestral
-    datos_personales: nombre y CUIT de proveedores personas humanas; nombres de pacientes en títulos de compras de hospitales, que se ocultan por marcas (ver D-04)
+    datos_personales: nombre y CUIT de proveedores personas humanas, que se publican como los de las empresas (ver D-17); nombres de pacientes en títulos de compras de hospitales, que se ocultan por marcas porque son datos de salud (ver D-04 y D-17)
     estado: activo
 
   - id: boletin-oficial
@@ -19,7 +19,7 @@ fuentes:
     url: https://api-restboletinoficial.buenosaires.gob.ar/api/doc/
     formato: API REST (JSON) y PDF
     frecuencia: diaria (días hábiles)
-    datos_personales: CUIL y DNI en normas de personal, compras, nóminas y edictos; copia fiel, sumarios de edictos ocultos (ver D-04)
+    datos_personales: CUIL y DNI en normas de personal, compras, nóminas y edictos; copia fiel (ver D-04) y sumarios completos, también los de los edictos (ver D-17)
     estado: activo
 
   - id: autoridades-superiores

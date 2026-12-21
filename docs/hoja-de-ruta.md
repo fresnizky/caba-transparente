@@ -4,7 +4,7 @@ Qué queremos mostrar en el sitio y en qué orden. El sitio sirve para control, 
 
 Cada etapa define qué archivos necesita leer: la norma suelta, el boletín completo, los anexos o un dataset. Recién con eso se automatiza la descarga hacia atrás, para que la corrida baje y procese de una sola vez.
 
-Todo sale de datos institucionales o agregados. A las empresas (personas jurídicas) se las puede perfilar. Las personas humanas que reciben pagos o contratos solo aparecen sumadas. Los empleados que no son funcionarios se cuentan, sin nombres (ver `CODING_STANDARDS.md` y D-04).
+Todo sale de datos institucionales o agregados. Lo que una fuente oficial publica sobre una persona se publica, salvo sus datos de salud: los proveedores, sean empresas o personas humanas, tienen nombre, CUIT y ficha propia (ver `CODING_STANDARDS.md` y D-17). Los empleados que no son funcionarios se cuentan, sin nombres.
 
 ## Hecho
 
@@ -60,7 +60,7 @@ El orden es una propuesta y está por confirmar. Los números de octubre de 2026
 
 **Qué hay que construir:** el árbol de unidades a partir del dataset, actualizado con las normas del Boletín en orden de fecha. Cada cambio queda con la norma que lo respalda.
 
-**Cómo se publica:** sin nombres ni DNI. Para cada unidad, el cargo y si está cubierto. Para los cargos operativos, la cantidad por escalafón. La regla de D-04 permite publicar nombre, cargo y organismo de los funcionarios, pero no hace falta para esta etapa. Si se suman los nombres de los cargos superiores, se decide aparte.
+**Cómo se publica:** sin nombres ni DNI. Para cada unidad, el cargo y si está cubierto. Para los cargos operativos, la cantidad por escalafón. D-17 permite publicar nombre, cargo y organismo de los funcionarios, pero no hace falta para esta etapa. Si se suman los nombres de los cargos superiores, se decide aparte.
 
 **Por decidir:** desde qué fecha hace falta el Boletín para llegar de 2024 a hoy, y cómo se reconoce en el texto el escalafón de cada designación.
 
@@ -79,7 +79,7 @@ El orden es una propuesta y está por confirmar. Los números de octubre de 2026
 Sin orden todavía:
 
 - **Obra pública.** `ba-obras` y `seguimiento-obras-adjudicadas-soa`: avance físico y financiero, plazos y constructora. Se cruza con las ampliaciones y redeterminaciones de la etapa 1.
-- **Subsidios, transferencias y convenios.** Boletín (~40 subsidios y ~25 convenios en octubre): a qué organizaciones transfiere plata el Estado y con qué convenio. Las transferencias a personas humanas, solo sumadas.
+- **Subsidios, transferencias y convenios.** Boletín (~40 subsidios y ~25 convenios en octubre): a qué organizaciones transfiere plata el Estado y con qué convenio. Las transferencias a personas humanas se publican como las publica el Boletín, salvo los datos de salud (D-17).
 - **Publicidad oficial.** Dataset `pauta-publicitaria` y normas del Boletín (~20 en octubre): cuánto gasta cada organismo y en qué medios.
 - **Concesiones y permisos de uso del espacio público.** Dataset `concesiones` y autorizaciones del Boletín (~160 en octubre).
 - **Ingresos.** `recaudacion-impositiva` frente al presupuesto: cuánto entra, además de cuánto sale.

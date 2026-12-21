@@ -97,23 +97,36 @@ export function buildSenales(processes: Process[], awards: Award[], origin: Orig
     casos: symbolic.slice(0, CASES).map((p) => processCase(p, `estimado $ ${int(p.estimado!)}`)),
   });
 
-  // 4. Concentration: agencies that bought more than half from one company.
-  const byAgency = new Map<string, { nombre: string; total: number; companies: Map<string, { nombre: string; monto: number }> }>();
+  // 4. Concentration: agencies that bought more than half from one supplier. Suppliers without a valid CUIT cannot be
+  // told apart, so they are left out of the total and of the count, and the case says how much that was.
+  interface AgencySuppliers {
+    nombre: string;
+    total: number;
+    unidentified: number;
+    suppliers: Map<string, { nombre: string; monto: number }>;
+  }
+  const byAgency = new Map<string, AgencySuppliers>();
   for (const a of pesos) {
     if (!a.organismoId) continue;
     let agency = byAgency.get(a.organismoId);
-    if (!agency) byAgency.set(a.organismoId, (agency = { nombre: a.organismo ?? a.organismoId, total: 0, companies: new Map() }));
+    if (!agency) {
+      agency = { nombre: a.organismo ?? a.organismoId, total: 0, unidentified: 0, suppliers: new Map() };
+      byAgency.set(a.organismoId, agency);
+    }
+    if (!a.cuit) {
+      agency.unidentified += a.monto ?? 0;
+      continue;
+    }
     agency.total += a.monto ?? 0;
-    if (a.proveedorTipo !== "juridica" || !a.cuit) continue;
-    const c = agency.companies.get(a.cuit) ?? { nombre: a.proveedor ?? a.cuit, monto: 0 };
-    c.monto += a.monto ?? 0;
-    agency.companies.set(a.cuit, c);
+    const supplier = agency.suppliers.get(a.cuit) ?? { nombre: a.proveedor ?? a.cuit, monto: 0 };
+    supplier.monto += a.monto ?? 0;
+    agency.suppliers.set(a.cuit, supplier);
   }
   const concentrated = [...byAgency]
-    .filter(([, a]) => a.total >= CONCENTRATION_MIN && a.companies.size >= 3)
+    .filter(([, a]) => a.total >= CONCENTRATION_MIN && a.suppliers.size >= 3)
     .map(([id, a]) => {
-      const top = [...a.companies.values()].sort((x, y) => y.monto - x.monto)[0]!;
-      return { id, nombre: a.nombre, total: a.total, top, share: top.monto / a.total };
+      const top = [...a.suppliers.values()].sort((x, y) => y.monto - x.monto)[0]!;
+      return { id, nombre: a.nombre, total: a.total, unidentified: a.unidentified, top, share: top.monto / a.total };
     })
     .filter((a) => a.share > 0.5)
     .sort((a, b) => b.share - a.share);
@@ -121,16 +134,16 @@ export function buildSenales(processes: Process[], awards: Award[], origin: Orig
     id: "concentracion",
     tema: "A quién se le compra",
     cifra: int(concentrated.length),
-    titulo: "organismos le compraron más de la mitad a una sola empresa",
+    titulo: "organismos le compraron más de la mitad a un solo proveedor",
     descripcion:
-      "Cuando un organismo le compra casi todo a la misma empresa, depende de ella: si los precios suben o el servicio empeora, no tiene a quién más recurrir.",
-    metodo: `Suma de lo adjudicado en pesos por organismo y por empresa, en todo el período. Solo organismos que compraron al menos ${millions(CONCENTRATION_MIN)} y a por lo menos tres empresas. ${source}`,
+      "Cuando un organismo le compra casi todo al mismo proveedor, depende de él: si los precios suben o el servicio empeora, no tiene a quién más recurrir.",
+    metodo: `Suma de lo adjudicado en pesos por organismo y por proveedor, empresas y personas humanas, en todo el período. Solo organismos que compraron al menos ${millions(CONCENTRATION_MIN)} y a por lo menos tres proveedores. Lo adjudicado a proveedores sin CUIT válido queda afuera: no se puede saber si son uno o varios. ${source}`,
     matiz:
       "Hay organismos que existen para un solo contrato grande (una concesión, una obra, el transporte): ahí la concentración es esperable.",
     totalCasos: concentrated.length,
     casos: concentrated.slice(0, CASES).map((a) => ({
       titulo: agencyName(a.nombre),
-      detalle: `${a.top.nombre} se llevó el ${percent(a.share)} de ${millions(a.total)}`,
+      detalle: `${a.top.nombre} se llevó el ${percent(a.share)} de ${millions(a.total)}${a.unidentified > 0 ? `, sin contar ${millions(a.unidentified)} adjudicados a proveedores sin CUIT válido` : ""}`,
       organismoId: a.id,
       monto: a.top.monto,
     })),

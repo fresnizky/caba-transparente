@@ -1,7 +1,7 @@
 /**
  * Official Bulletin for the site: the index of each edition (sections, acts and their links), from
- * data/processed/boletin-oficial/{boletines,normas}/<year>.csv. Only what the API index publishes: the summaries the
- * collector hid stay hidden, and nothing comes from the text of the PDFs (D-04).
+ * data/processed/boletin-oficial/{boletines,normas}/<year>.csv. Only what the API index publishes, summaries in full
+ * (D-17): a summary the scraper hid stays hidden, and nothing comes from the text of the PDFs.
  */
 
 import { join } from "node:path";

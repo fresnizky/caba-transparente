@@ -34,6 +34,14 @@ describe("cuit", () => {
     expect(normalizeCuit("CABA-UE-10002")).toBeNull();
   });
 
+  test("rejects a CUIT whose check digit does not match", () => {
+    expect(normalizeCuit("30-54168237-3")).toBeNull();
+    expect(normalizeCuit("27-00000000-0")).toBeNull();
+    expect(normalizeCuit("27-00000000-6")).toBe("27000000006");
+    // Remainder 0: the check digit is 0, not 11.
+    expect(normalizeCuit("20-00000006-0")).toBe("20000000060");
+  });
+
   test("tells legal entities from individuals", () => {
     expect(personKind("30541682372")).toBe("juridica");
     expect(personKind("27035690218")).toBe("humana");

@@ -2,15 +2,18 @@
  * Buenos Aires Compras for the site: reads data/processed/compras-bac/{procesos,adjudicaciones}/<year>.csv into compact
  * records and folds them into the summary, one file per agency and one per supplier.
  *
- * Rules (CODING_STANDARDS.md, D-04):
+ * Rules (CODING_STANDARDS.md, D-17):
  * - Peso totals only add ARS; other currencies are kept apart and never converted.
  * - An award with no currency takes the one of its process (BAC leaves it empty in ~15 % of the awards).
- * - Individuals (CUIT 20, 23, 24, 27) only appear as a total: no list, no page, no name.
+ * - Legal entities and individuals are published alike: name, CUIT, page and row in every list.
+ * - Suppliers without a valid CUIT (`sin_cuit`) only appear as a total: no list, no page, no name.
  * - Every amount also goes in constant pesos (`montoReal`), only for the months the IPC covers (inflacion.ts).
  * - The yearly rows also carry the awards in other currencies converted to pesos (`otras`, cambio.ts), apart.
  */
 
 import { join } from "node:path";
+
+import type { PersonKind } from "@ct/core";
 
 import type {
   AgencyDetail,
@@ -19,13 +22,13 @@ import type {
   Amount,
   AwardItem,
   ComprasSummary,
-  IndividualsTotal,
   Origin,
   OtherCurrencies,
   ProcedureRow,
   ProcessItem,
   SupplierDetail,
   SupplierSummary,
+  UnidentifiedTotal,
   YearRow,
 } from "../src/types.ts";
 import type { Converter } from "./cambio.ts";
@@ -54,7 +57,8 @@ export interface Award {
   oculto: boolean;
   monto: number | null;
   moneda: string | null;
-  proveedorTipo: string;
+  proveedorTipo: SupplierKind;
+  /** Null exactly when `proveedorTipo` is `sin_cuit`. */
   cuit: string | null;
   proveedor: string | null;
   organismoId: string | null;
@@ -62,6 +66,9 @@ export interface Award {
   procedimiento: string | null;
   url: string | null;
 }
+
+/** `proveedor_tipo` of the processed data: a legal entity, an individual or a supplier without a valid CUIT. */
+export type SupplierKind = PersonKind | "sin_cuit";
 
 export const DIRECT = "CONTRATACION DIRECTA";
 
@@ -89,6 +96,7 @@ export function toProcess(r: Record<string, string>): Process {
 
 export function toAward(r: Record<string, string>, processes: Map<string, Process>): Award {
   const process = r.proceso_id ? processes.get(r.proceso_id) : undefined;
+  const cuit = r.proveedor_tipo === "juridica" || r.proveedor_tipo === "humana" ? text(r.proveedor_cuit) : null;
   return {
     ocid: r.ocid!,
     procesoId: text(r.proceso_id),
@@ -97,10 +105,10 @@ export function toAward(r: Record<string, string>, processes: Map<string, Proces
     oculto: r.titulo_oculto === "true",
     monto: num(r.monto),
     moneda: text(r.moneda) ?? process?.moneda ?? null,
-    proveedorTipo: r.proveedor_tipo || "sin_cuit",
-    // Defensive: the processed CSV already leaves them empty for individuals.
-    cuit: r.proveedor_tipo === "juridica" ? text(r.proveedor_cuit) : null,
-    proveedor: r.proveedor_tipo === "juridica" ? text(r.proveedor_nombre) : null,
+    // Defensive: the processed CSV already leaves CUIT and name empty for a supplier without a valid CUIT.
+    proveedorTipo: cuit ? (r.proveedor_tipo as PersonKind) : "sin_cuit",
+    cuit,
+    proveedor: cuit ? text(r.proveedor_nombre) : null,
     organismoId: agencyId(r.unidad_ejecutora_id),
     organismo: text(r.unidad_ejecutora),
     procedimiento: text(r.procedimiento),
@@ -226,9 +234,9 @@ function byProcedure(money: Money, processes: Process[], awards: Award[]): Proce
     .sort((a, b) => b.montoArs - a.montoArs || b.procesos - a.procesos);
 }
 
-function individuals(money: Money, awards: Award[]): IndividualsTotal {
-  const humans = awards.filter((a) => a.proveedorTipo === "humana");
-  return { adjudicaciones: humans.length, ...money.sum(humans) };
+function unidentified(money: Money, awards: Award[]): UnidentifiedTotal {
+  const list = awards.filter((a) => a.cuit === null);
+  return { adjudicaciones: list.length, ...money.sum(list) };
 }
 
 function groupBy<T>(items: T[], key: (item: T) => string | null): Map<string, T[]> {
@@ -381,8 +389,7 @@ export function buildCompras(
   const awarded = awardedByProcess(processes, awards);
   const processesByAgency = groupBy(processes, (p) => p.organismoId);
   const awardsByAgency = groupBy(awards, (a) => a.organismoId);
-  const companies = awards.filter((a) => a.proveedorTipo === "juridica" && a.cuit);
-  const awardsBySupplier = groupBy(companies, (a) => a.cuit);
+  const awardsBySupplier = groupBy(awards, (a) => a.cuit);
   const { desde, hasta, ultimoAnioCompleto } = coverage(processes, awards);
 
   const agencyDetails: AgencyDetail[] = [...new Set([...processesByAgency.keys(), ...awardsByAgency.keys()])].map((id) => {
@@ -392,7 +399,7 @@ export function buildCompras(
     for (const a of as) addOther(otrasMonedas, a);
     const estados: Record<string, number> = {};
     for (const p of ps) estados[p.estado ?? "sin_dato"] = (estados[p.estado ?? "sin_dato"] ?? 0) + 1;
-    const suppliers: AgencySupplier[] = [...groupBy(as, (a) => (a.proveedorTipo === "juridica" ? a.cuit : null))].map(([cuit, list]) => {
+    const suppliers: AgencySupplier[] = [...groupBy(as, (a) => a.cuit)].map(([cuit, list]) => {
       const { nombre, montoArs, montoReal, adjudicaciones } = supplierSummary(money, cuit, list);
       return { cuit, nombre, montoArs, montoReal, adjudicaciones };
     });
@@ -409,7 +416,7 @@ export function buildCompras(
       estados,
       proveedores,
       proveedoresReal,
-      personasHumanas: individuals(money, as),
+      sinCuit: unidentified(money, as),
       recientes: [...ps]
         .sort(byDateDesc)
         .slice(0, RECENT)
@@ -486,7 +493,7 @@ export function buildCompras(
       ultimoAnioCompleto,
       porAnio: byYear(money, processes, awards),
       porProcedimiento: byProcedure(money, processes, awards),
-      personasHumanas: individuals(money, awards),
+      sinCuit: unidentified(money, awards),
       topOrganismos,
       topOrganismosReal,
       topProveedores,

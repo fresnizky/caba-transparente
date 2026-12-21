@@ -12,7 +12,7 @@
  * 4. Normalizes the indexes into data/processed/boletin-oficial/: bulletins, norms and annexes, one CSV per year.
  *
  * The PDFs are kept and published as published, with the DNI and CUIL some acts carry (D-04). The processed data
- * does not extract anything from the PDF text, and hides the summaries of edicts, which name private citizens.
+ * comes from the API index, not from the PDF text, and publishes every summary in full, edicts included (D-17).
  * Background in docs/relevamiento-fuentes.md.
  */
 
@@ -113,21 +113,14 @@ export function parseNormName(name: string): { numero: string | null; sigla: str
   return { numero: m[1]?.replaceAll(".", "") ?? null, sigla: m[2] ?? null, anio: year };
 }
 
-// Edicts notify, summon or summon the relatives of private citizens, by name, in the summary itself.
-const EDICT_SECTIONS = new Set(["Edictos Oficiales", "Edictos Particulares"]);
-// Safety net for any other summary: a DNI or a CUIL of a person.
-const ID_NUMBER = /\b(D\.?\s?N\.?\s?I|CUIL)\b|\b2[0347]-?\d{8}-?\d\b|\b\d{1,2}\.\d{3}\.\d{3}\b/i;
-// A court case cited by its caption names its parties ("autos caratulados: <APELLIDO>, <Nombre> s/ sucesión").
-const CASE_CAPTION = /caratulad[oa]s?\b/i;
-
 /**
- * Summary to publish: hidden for edicts, for any summary with an identity number and for court cases cited by their
- * caption. Flagged so it is not read as missing.
+ * Summary to publish: in full, as the bulletin published it, even when it names someone or carries a DNI, CUIL or
+ * CUIT, edicts included (D-17). `sumario_oculto` stays in the published columns for the health data exception, but no
+ * summary is hidden today: there is no detection of health data for the bulletin yet.
  */
-export function summaryFields(seccion: string, sumario: string | null): { sumario: string | null; sumario_oculto: boolean } {
+export function summaryFields(sumario: string | null): { sumario: string | null; sumario_oculto: boolean } {
   const text = sumario ? collapseSpaces(sumario) : "";
-  const hidden = EDICT_SECTIONS.has(seccion) || ID_NUMBER.test(text) || CASE_CAPTION.test(text);
-  return { sumario: hidden || !text ? null : text, sumario_oculto: hidden };
+  return { sumario: text || null, sumario_oculto: false };
 }
 
 const lastSegment = (url: string) => new URL(url).pathname.split("/").filter(Boolean).at(-1) ?? "";
@@ -296,9 +289,10 @@ const NORM_COLUMNS = {
   numero: "Número de la norma.",
   sigla: "Sigla del organismo emisor en el nombre de la norma.",
   anio: "Año de la norma, según su nombre.",
-  sumario: "Resumen oficial del acto. Vacío si se ocultó (ver `sumario_oculto`).",
+  sumario:
+    "Resumen oficial del acto, completo, aunque nombre a una persona o traiga su DNI, CUIL o CUIT (D-17). Vacío si la API no lo trae o si se ocultó (ver `sumario_oculto`).",
   sumario_oculto:
-    "true si el sumario se ocultó: siempre en los edictos (nombran a particulares y a sus familiares), en cualquier sumario con un DNI o CUIL y en los que citan la carátula de una causa judicial (nombra a las partes). El sumario está en el original.",
+    "true si el sumario se ocultó porque trae datos de salud de una persona (D-17). Hoy no se oculta ninguno: todavía no hay detección de datos de salud para el boletín. El sumario está en el original.",
   id_norma: "Identificador de la norma en la API del boletín.",
   id_sdin: "Identificador en el Servicio de Información Normativa, si lo tiene.",
   anexos: "Cantidad de anexos; une con `anexos` por `id_norma`.",
@@ -333,7 +327,7 @@ export function bulletinRows(
     organismo: norm.organismo,
     nombre: collapseSpaces(norm.nombre),
     ...parseNormName(norm.nombre),
-    ...summaryFields(norm.seccion, norm.sumario),
+    ...summaryFields(norm.sumario),
     id_norma: norm.id_norma,
     id_sdin: norm.id_sdin || null,
     anexos: norm.anexos.length,
@@ -400,7 +394,7 @@ async function processAll(): Promise<void> {
   const common = { fuente: SITE, licencia: LICENSE, originales: indexes };
   const notes = [
     "Sale del índice que publica la API del boletín (obtenerBoletin/<número>/true), no del texto de los PDF.",
-    "Los PDF se archivan tal cual se publicaron: algunos actos traen DNI o CUIL (D-04 en docs/decisiones.md).",
+    "Los PDF se archivan tal cual se publicaron: algunos actos traen DNI o CUIL (D-04 y D-17 en docs/decisiones.md).",
   ];
   const counts = await writeProcessedByYear(SOURCE, "boletines", bulletins, {
     titulo: "Boletín Oficial de la Ciudad: ediciones",
@@ -413,7 +407,10 @@ async function processAll(): Promise<void> {
     titulo: "Boletín Oficial de la Ciudad: normas y avisos",
     descripcion: "Una norma o aviso publicado por fila, con su sección, tipo, organismo y sumario.",
     columnas: NORM_COLUMNS,
-    notas: [...notes, "El sumario de los edictos no se publica: nombra a particulares y a sus familiares."],
+    notas: [
+      ...notes,
+      "Los sumarios se publican completos, también los de los edictos, aunque nombren a una persona o traigan su DNI, CUIL o CUIT (D-17 en docs/decisiones.md).",
+    ],
     ...common,
   });
   await writeProcessedByYear(SOURCE, "anexos", annexes, {
