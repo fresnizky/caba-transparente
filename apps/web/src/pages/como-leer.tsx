@@ -81,9 +81,8 @@ export function ComoLeerPage() {
 
       <Item title="Datos personales">
         <p>
-          De cada proveedor se muestran nombre o razón social, CUIT y lo que ganó, sea una empresa o una persona humana: contratar con el
-          Estado es un acto público y la Ciudad ya publica esos datos de cada adjudicatario. Fuera de eso, no se muestran DNI, CUIL, edad,
-          domicilio, mail personal ni familiares de nadie.
+          De las empresas se muestran razón social, CUIT y lo que ganaron. Las personas humanas que le venden a la Ciudad (CUIT que empieza
+          con 20, 23, 24 o 27) solo aparecen en los totales: su CUIT lleva el DNI y no armamos fichas de particulares.
         </p>
         <p>
           Algunos hospitales ponen en el título de la compra el nombre del paciente para el que compran. Esos títulos se ocultan y se marcan

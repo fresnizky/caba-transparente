@@ -10,7 +10,7 @@ fuentes:
     url: https://data.buenosaires.gob.ar/dataset/buenos-aires-compras
     formato: CSV (OCDS aplanado), JSON, XLSX
     frecuencia: trimestral
-    datos_personales: nombres de pacientes en títulos de compras de hospitales, que se ocultan por marcas (ver D-04); nombre y CUIT de proveedores personas humanas, que se publican como los de las empresas (ver D-17)
+    datos_personales: nombre y CUIT de proveedores personas humanas; nombres de pacientes en títulos de compras de hospitales, que se ocultan por marcas (ver D-04)
     estado: activo
 
   - id: boletin-oficial

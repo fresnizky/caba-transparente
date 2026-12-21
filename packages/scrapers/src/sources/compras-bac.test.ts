@@ -57,21 +57,13 @@ describe("supplierFields", () => {
     });
   });
 
-  test("keeps name and normalized CUIT of individuals too (D-17)", () => {
-    expect(supplierFields(" Persona  de Prueba", "27-00000000-0")).toEqual({
+  test("drops name and CUIT of individuals and of ids that are not a CUIT", () => {
+    expect(supplierFields("Persona de Prueba", "27-00000000-0")).toEqual({
       proveedor_tipo: "humana",
-      proveedor_cuit: "27000000000",
-      proveedor_nombre: "Persona de Prueba",
-    });
-  });
-
-  test("drops name of suppliers with no valid CUIT", () => {
-    expect(supplierFields("Proveedor sin CUIT", "")).toEqual({ proveedor_tipo: "sin_cuit", proveedor_cuit: null, proveedor_nombre: null });
-    expect(supplierFields("Proveedor del exterior", "55-00000000-0")).toEqual({
-      proveedor_tipo: "sin_cuit",
       proveedor_cuit: null,
       proveedor_nombre: null,
     });
+    expect(supplierFields("Proveedor sin CUIT", "")).toEqual({ proveedor_tipo: "sin_cuit", proveedor_cuit: null, proveedor_nombre: null });
   });
 });
 

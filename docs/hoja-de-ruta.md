@@ -4,7 +4,7 @@ Qué queremos mostrar en el sitio y en qué orden. El sitio sirve para control, 
 
 Cada etapa define qué archivos necesita leer: la norma suelta, el boletín completo, los anexos o un dataset. Recién con eso se automatiza la descarga hacia atrás, para que la corrida baje y procese de una sola vez.
 
-Todo sale de datos institucionales o agregados. A los proveedores se los puede perfilar, sean empresas o personas humanas: nombre, CUIT y lo que ganaron (D-17). Las personas humanas que reciben subsidios o transferencias solo aparecen sumadas. Los empleados que no son funcionarios se cuentan, sin nombres (ver `CODING_STANDARDS.md` y D-04).
+Todo sale de datos institucionales o agregados. A las empresas (personas jurídicas) se las puede perfilar. Las personas humanas que reciben pagos o contratos solo aparecen sumadas. Los empleados que no son funcionarios se cuentan, sin nombres (ver `CODING_STANDARDS.md` y D-04).
 
 ## Hecho
 

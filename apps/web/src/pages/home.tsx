@@ -9,7 +9,7 @@ const route = getRouteApi("/");
 const SECTIONS = [
   { to: "/compras", title: "Compras", question: "¿Qué compra la Ciudad, cómo y a quién?" },
   { to: "/organismos", title: "Organismos", question: "¿Cuánto compró cada ministerio, hospital o dirección?" },
-  { to: "/proveedores", title: "Proveedores", question: "¿A quién le compra la Ciudad?" },
+  { to: "/proveedores", title: "Proveedores", question: "¿A qué empresas les compra la Ciudad?" },
   { to: "/senales", title: "Señales", question: "¿Qué patrones en las compras merecen una explicación?" },
   { to: "/boletin", title: "Boletín Oficial", question: "¿Qué normas y avisos publicó la Ciudad cada día?" },
   { to: "/no-publicado", title: "Lo que no se publica", question: "¿Qué debería ser público y no está?" },
@@ -43,7 +43,11 @@ export function HomePage() {
             note={`Contratos de ese año, por toda su duración. ${p.real ? p.unit.replace(/, desde \d+$/, "") : "En pesos de ese año"}.`}
           />
           <Stat label={`Compras en ${lastYear.anio}`} value={int(lastYear.procesos)} note="Procesos publicados en BAC" />
-          <Stat label="Proveedores" value={int(compras.totales.proveedores)} note={`Desde ${compras.totales.desde?.slice(0, 4)}`} />
+          <Stat
+            label="Empresas proveedoras"
+            value={int(compras.totales.proveedores)}
+            note={`Desde ${compras.totales.desde?.slice(0, 4)}`}
+          />
           <Stat label="Señales para mirar" value={int(senales?.senales.length ?? 0)} note="Patrones con sus casos" />
         </Stats>
       )}
