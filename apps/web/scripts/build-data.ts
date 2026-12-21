@@ -6,8 +6,8 @@
  *   compras/resumen.json             Buenos Aires Compras overview (/, /compras)
  *   compras/organismos.json          every agency (/organismos)
  *   compras/organismos/<id>.json     one agency (/organismos/<id>)
- *   compras/proveedores.json         every company; individuals are not listed (/proveedores)
- *   compras/proveedores/<cuit>.json  one company (/proveedores/<cuit>)
+ *   compras/proveedores.json         every supplier with a valid CUIT (/proveedores)
+ *   compras/proveedores/<cuit>.json  one supplier (/proveedores/<cuit>)
  *   senales.json                     signals (/senales)
  *   boletin/indice.json              Official Bulletin editions (/boletin)
  *   boletin/<numero>.json            one edition with its acts (/boletin/<numero>)
@@ -79,7 +79,7 @@ if (existsSync(comprasDir)) {
   write("compras/proveedores.json", pages.suppliers);
   for (const s of pages.supplierDetails) write(`compras/proveedores/${s.cuit}.json`, s);
   write("senales.json", buildSenales(processes, awards, origin));
-  summary = `${processes.length} procesos, ${awards.length} adjudicaciones, ${pages.agencies.length} organismos, ${pages.suppliers.length} empresas`;
+  summary = `${processes.length} procesos, ${awards.length} adjudicaciones, ${pages.agencies.length} organismos, ${pages.suppliers.length} proveedores`;
   summary += deflator ? `, pesos de ${deflator.referencia} desde ${deflator.desde}` : ", sin IPC (solo pesos nominales)";
   summary += converter ? `, ${converter.monedas.join(" y ")} convertidos` : ", sin cotizaciones (otras monedas aparte)";
 } else {

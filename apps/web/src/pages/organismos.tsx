@@ -131,7 +131,7 @@ export function OrganismoPage() {
         </Table>
       </Section>
 
-      <Section id="proveedores" title="Principales proveedores" note={`Empresas, por monto adjudicado. ${p.unit}.`}>
+      <Section id="proveedores" title="Principales proveedores" note={`Por monto adjudicado. ${p.unit}.`}>
         {suppliers.some((s) => (p.value(s) ?? 0) > 0) ? (
           <BarList
             rows={suppliers
@@ -148,13 +148,7 @@ export function OrganismoPage() {
               }))}
           />
         ) : (
-          <Empty>Sin adjudicaciones a empresas.</Empty>
-        )}
-        {o.personasHumanas.adjudicaciones > 0 && (
-          <p className="text-sm text-muted">
-            Además, {count(o.personasHumanas.adjudicaciones, "adjudicación", "adjudicaciones")} a personas humanas por{" "}
-            {p.format(o.personasHumanas)}, que no se muestran una por una.
-          </p>
+          <Empty>Sin adjudicaciones a proveedores con CUIT.</Empty>
         )}
       </Section>
 

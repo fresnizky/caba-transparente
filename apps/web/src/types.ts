@@ -61,11 +61,6 @@ export interface ProcedureRow extends Amount {
   adjudicaciones: number;
 }
 
-/** Awards to individuals: shown only as a total, never one by one (CODING_STANDARDS.md, D-04). */
-export interface IndividualsTotal extends Amount {
-  adjudicaciones: number;
-}
-
 export interface AgencySummary extends Amount {
   /** Number of the executing unit (`CABA-UE-<id>`): stable even if the agency is renamed. */
   id: string;
@@ -134,7 +129,6 @@ export interface ComprasSummary {
   ultimoAnioCompleto: number | null;
   porAnio: YearRow[];
   porProcedimiento: ProcedureRow[];
-  personasHumanas: IndividualsTotal;
   /** The first ones by nominal amount, and by amount in constant pesos (the order changes). */
   topOrganismos: AgencySummary[];
   topOrganismosReal: AgencySummary[];
@@ -142,7 +136,7 @@ export interface ComprasSummary {
   topProveedoresReal: SupplierSummary[];
 }
 
-/** A company inside an agency page. */
+/** A supplier inside an agency page. */
 export type AgencySupplier = Pick<SupplierSummary, "cuit" | "nombre" | "montoArs" | "montoReal" | "adjudicaciones">;
 
 export interface AgencyDetail extends AgencySummary {
@@ -157,7 +151,6 @@ export interface AgencyDetail extends AgencySummary {
   estados: Record<string, number>;
   proveedores: AgencySupplier[];
   proveedoresReal: AgencySupplier[];
-  personasHumanas: IndividualsTotal;
   recientes: ProcessItem[];
 }
 

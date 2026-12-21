@@ -38,7 +38,7 @@ Dónde viven los originales: ver D-05.
 
 **Fecha:** 18/10/2026 · **Estado:** abierta. Se decide con ejemplos concretos de cada fuente, después de las primeras descargas.
 
-**Qué hay que decidir:** qué hacer con DNI, CUIL, edad, domicilio, mail y datos de familiares cuando el original del Estado los trae. Esto incluye si nuestra copia y el espejo de archive.org guardan el original completo o una versión sin esos datos, si se pide captura a la Wayback Machine y cómo se trata a los proveedores que son personas humanas.
+**Qué hay que decidir:** qué hacer con DNI, CUIL, edad, domicilio, mail y datos de familiares cuando el original del Estado los trae. Esto incluye si nuestra copia y el espejo de archive.org guardan el original completo o una versión sin esos datos, y si se pide captura a la Wayback Machine. Cómo se trata a los proveedores que son personas humanas se decidió aparte, en D-17.
 
 **La tensión:** el enlace oficial (D-08) muestra el original completo, así que quitar los datos de nuestra copia no los oculta. Pero nuestras copias duran más que la del Estado, acumulan todas las versiones a lo largo de los años y en archive.org son casi imposibles de borrar. Además, una copia redactada deja de ser fiel al original, que es lo que da valor al archivo.
 
@@ -49,7 +49,7 @@ Dónde viven los originales: ver D-05.
   - **Copia fiel.** Es una publicación oficial obligatoria: los PDF se guardan tal cual se publicaron, en R2 y en archive.org. Para simplificar hay una sola lista (`RAW_EXCLUDED`): lo que no va a R2 tampoco va a archive.org, y el Boletín va a los dos.
   - **Procesados sin datos del texto.** Se publica el índice de la API (sección, tipo, organismo, nombre, sumario, enlaces). El sumario de los edictos no se publica, ni ningún sumario con un DNI o CUIL.
   - **Pedidos de retiro.** Antes de la primera versión pública se publica un mail para pedir que se retire un documento.
-- `compras-bac`: nombre y CUIT de proveedores que son personas humanas (20, 23, 24, 27), y nombres de pacientes (a veces con historia clínica o DNI) en los títulos de compras de hospitales. Para los títulos se decidió el 19/10/2026: se ocultan los que tienen marcas de un paciente (PTE, PCTE, PACIENTE, PAC, HC, DNI, CUIL, ayuda médica y sus abreviaturas, inicial seguida de un DNI) y la columna `titulo_oculto` lo indica. Son unos 11.000 procesos (13 %). La detección por marcas deja pasar algunos títulos sin marca; cuando aparece una marca nueva se agrega a `PERSONAL_DATA` (`compras-bac.ts`) y se reprocesa desde `data/raw/`. Los procesados se publican en R2, donde la versión corregida reemplaza a la anterior (D-03).
+- `compras-bac`: nombre y CUIT de proveedores que son personas humanas (20, 23, 24, 27), que se publican (D-17), y nombres de pacientes (a veces con historia clínica o DNI) en los títulos de compras de hospitales. Para los títulos se decidió el 19/10/2026: se ocultan los que tienen marcas de un paciente (PTE, PCTE, PACIENTE, PAC, HC, DNI, CUIL, ayuda médica y sus abreviaturas, inicial seguida de un DNI) y la columna `titulo_oculto` lo indica. Son unos 11.000 procesos (13 %). La detección por marcas deja pasar algunos títulos sin marca; cuando aparece una marca nueva se agrega a `PERSONAL_DATA` (`compras-bac.ts`) y se reprocesa desde `data/raw/`. Los procesados se publican en R2, donde la versión corregida reemplaza a la anterior (D-03).
 
 **Opciones a evaluar:** distinguir publicaciones oficiales obligatorias (copia fiel) de datasets con columnas que exceden la finalidad (versión redactada). En ambos casos se guarda en el manifest el sha256 del original.
 
@@ -57,7 +57,7 @@ Dónde viven los originales: ver D-05.
 
 - Los originales de fuentes con datos personales se descargan solo a `data/raw/` local; no se suben a R2 ni a archive.org. La excepción son las publicaciones oficiales obligatorias, como el Boletín Oficial, que se guardan como copia fiel.
 - Los datos procesados y la web no muestran DNI, CUIL, edad, domicilio, mail ni datos de familiares.
-- A los proveedores que son personas humanas no se los perfila.
+- Los proveedores que son personas humanas ya no son parte de esta decisión: se publican como las empresas (D-17).
 
 ## D-05. Originales en Cloudflare R2, con segunda copia en archive.org
 
@@ -174,6 +174,17 @@ Se trabaja como un equipo desde el primer día, aunque hoy haya una sola persona
 - Se usa la misma fuente para las dos monedas. Para el dólar no es exactamente la Comunicación A 3500 (difiere en centavos).
 
 **Por qué:** desde 2023 pesan: en 2025 hubo unos US$ 104 millones, cerca del 20 % de lo adjudicado en pesos. Dejarlas fuera del gráfico lo hacía ver más chico de lo que fue.
+
+## D-17. Los proveedores que son personas humanas se publican como las empresas
+
+**Fecha:** 20/12/2026 · Saca de D-04 la regla provisoria «a los proveedores que son personas humanas no se los perfila».
+
+- Un proveedor con CUIT 20, 23, 24 o 27 se trata igual que uno con CUIT 30, 33 o 34: nombre, CUIT completo y ficha propia con lo que ganó, fila en las listas y nombre en las señales.
+- Vale para todas las fuentes: Buenos Aires Compras, `ba-obras` y lo que venga del Boletín.
+- Sigue igual: fuera de ese CUIT de proveedor, los datos procesados y la web no muestran DNI, CUIL, edad, domicilio, mail personal ni familiares de nadie (ni de funcionarios, ni de pacientes, ni de empleados); siguen ocultos los títulos que nombran a un paciente (`titulo_oculto`), y solo se usa lo que el Estado publica.
+- No cambia qué originales se suben: los de `compras-bac` siguen en `RAW_EXCLUDED` por los pacientes de los títulos (D-04).
+
+**Por qué:** contratar con el Estado es un acto público, y el Estado ya publica nombre y CUIT de cada adjudicatario en Buenos Aires Compras y en el Boletín. Con la regla anterior quedaban afuera 933 de los 4.524 proveedores de Buenos Aires Compras (32.384 adjudicaciones), y en obra pública el recorte sería todavía mayor.
 
 ## Abiertas
 
