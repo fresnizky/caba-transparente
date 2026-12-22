@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./util": "./src/util.ts"
+    "./util": "./src/util.ts",
+    "./xlsx-fixture": "./src/xlsx-fixture.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

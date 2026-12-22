@@ -59,9 +59,10 @@ fuentes:
     nombre: Obras públicas (BA Obras)
     organismo: Secretaría Legal y Técnica
     url: https://data.buenosaires.gob.ar/dataset/ba-obras
-    formato: CSV
+    formato: CSV y XLSX
     frecuencia: semestral
-    estado: relevado
+    datos_personales: nombre y CUIT de proveedores, que se publican sean empresas o personas humanas (ver D-17); el XLSX actualizado trae en sus metadatos el nombre y el CUIL de quien lo guardó, por eso los originales quedan solo en data/raw hasta que se decida #35 (ver D-04)
+    estado: activo
 
   - id: indec-ipc
     nombre: Índice de precios al consumidor (IPC)
