@@ -100,11 +100,11 @@ export type SeenWorks = Set<string>;
  * missing. Pass the `seen` of the historical set to mark the works it already has.
  */
 export function parseUpdated(bytes: Uint8Array, seen: SeenWorks = new Set()): Row[] {
-  return readRows(bytes, UPDATED_COLUMNS, (get, fila) => {
+  return readRows(bytes, UPDATED_COLUMNS, (get, rowNumber) => {
     const contract = text(get("contract"));
     const amount = number(get("amount"));
     return {
-      fila,
+      fila: rowNumber,
       obra: text(get("name")),
       jurisdiccion: text(get("jurisdiction")),
       ejercicio: text(get("year")),
@@ -132,11 +132,11 @@ export function parseUpdated(bytes: Uint8Array, seen: SeenWorks = new Set()): Ro
  * missing. It is parsed before the updated set, with the same `seen`.
  */
 export function parseHistorical(bytes: Uint8Array, seen: SeenWorks = new Set()): Row[] {
-  return readRows(bytes, HISTORICAL_COLUMNS, (get, fila) => {
+  return readRows(bytes, HISTORICAL_COLUMNS, (get, rowNumber) => {
     const contract = text(get("contract"));
     const amount = number(get("amount"));
     return {
-      fila,
+      fila: rowNumber,
       entorno: text(get("setting")),
       obra: text(get("name")),
       etapa: text(get("stage")),
@@ -184,7 +184,7 @@ export function parseHistorical(bytes: Uint8Array, seen: SeenWorks = new Set()):
 function readRows<K extends string>(
   bytes: Uint8Array,
   columns: Record<K, string>,
-  build: (get: (column: K) => XlsxCell, fila: number) => Row,
+  build: (get: (column: K) => XlsxCell, rowNumber: number) => Row,
 ): Row[] {
   const [header = [], ...rows] = readXlsx(bytes);
   const names = header.map((c) => c.value.trim());
@@ -299,64 +299,76 @@ const FILES = [UPDATED_XLSX, "dataset_ba_obras_actualizado.csv", HISTORICAL_XLSX
 const UPDATED_OUTPUT = "obras_actualizado.csv";
 const HISTORICAL_OUTPUT = "obras_historico.csv";
 
-const FILA = "Fila de la obra en la planilla original (la fila 1 es el encabezado), para buscarla en el original.";
-const PROVEEDOR_TIPO =
-  "juridica (CUIT 30, 33 o 34), humana (CUIT 20, 23, 24 o 27), varios (la celda trae más de un CUIT, todos válidos), cuit_invalido (la Ciudad publica un id que no es un CUIT válido ni se puede reparar; hay que corregirlo a mano contra el original) o sin_cuit (la celda está vacía o trae «-»).";
-const PROVEEDOR_CUIT =
-  "CUIT del proveedor, 11 dígitos, con el dígito verificador controlado. Si es varios, los CUIT separados por «; ». Vacío si es cuit_invalido o sin_cuit.";
-const PROVEEDOR_NOMBRE = "Razón social del proveedor, como viene (si es varios, la de todos juntos). Vacío si es cuit_invalido o sin_cuit.";
-const POSIBLE_DUPLICADO =
-  "true desde la segunda fila con el mismo número de contratación y el mismo monto, contando los dos conjuntos juntos: primero obras_historico.csv y después obras_actualizado.csv, cada uno en el orden del original. Las filas sin número o sin monto no se marcan.";
-
-const UPDATED_COLUMNS_DOC = {
-  fila: FILA,
+/** Descriptions of the columns both processed files share, under the same name. */
+const SHARED_COLUMNS_DOC = {
+  fila: "Fila de la obra en la planilla original (la fila 1 es el encabezado), para buscarla en el original.",
   obra: "Nombre de la obra.",
   jurisdiccion: "Área o jurisdicción de la Ciudad responsable de la obra, como la publica la Ciudad.",
+  expediente: "Número de expediente administrativo, como viene.",
+  proveedor_tipo:
+    "juridica (CUIT 30, 33 o 34), humana (CUIT 20, 23, 24 o 27), varios (la celda trae más de un CUIT, todos válidos), cuit_invalido (la Ciudad publica un id que no es un CUIT válido ni se puede reparar; hay que corregirlo a mano contra el original) o sin_cuit (la celda está vacía o trae «-»).",
+  proveedor_cuit:
+    "CUIT del proveedor, 11 dígitos, con el dígito verificador controlado. Si es varios, los CUIT separados por «; ». Vacío si es cuit_invalido o sin_cuit.",
+  proveedor_nombre: "Razón social del proveedor, como viene (si es varios, la de todos juntos). Vacío si es cuit_invalido o sin_cuit.",
+  fecha_inicio: "Fecha de inicio de la obra (AAAA-MM-DD).",
+  latitud: "Latitud de la obra, como la publica la Ciudad. Vacía si publica NA.",
+  longitud: "Longitud de la obra, como la publica la Ciudad. Vacía si publica NA.",
+  gestion: "Gestión de gobierno a la que la Ciudad asigna la obra.",
+  posible_duplicado:
+    "true desde la segunda fila con el mismo número de contratación y el mismo monto, contando los dos conjuntos juntos: primero obras_historico.csv y después obras_actualizado.csv, cada uno en el orden del original. Las filas sin número o sin monto no se marcan.",
+};
+
+const IMAGE_DOC = "Enlace a una imagen o video de la obra, como viene.";
+
+const UPDATED_COLUMNS_DOC = {
+  fila: SHARED_COLUMNS_DOC.fila,
+  obra: SHARED_COLUMNS_DOC.obra,
+  jurisdiccion: SHARED_COLUMNS_DOC.jurisdiccion,
   ejercicio: "Año del contrato, como viene: casi siempre un año, a veces un rango («2025-2026»).",
   nro_contratacion: "Número de contratación en Buenos Aires Compras (por ejemplo, 401-0006-LPU23).",
   procedimiento: "Tipo de procedimiento de contratación, como lo publica la Ciudad (licitación pública, contratación directa, convenio…).",
-  expediente: "Número de expediente administrativo, como viene.",
-  proveedor_tipo: PROVEEDOR_TIPO,
-  proveedor_cuit: PROVEEDOR_CUIT,
-  proveedor_nombre: PROVEEDOR_NOMBRE,
-  fecha_inicio: "Fecha de inicio de la obra (AAAA-MM-DD).",
+  expediente: SHARED_COLUMNS_DOC.expediente,
+  proveedor_tipo: SHARED_COLUMNS_DOC.proveedor_tipo,
+  proveedor_cuit: SHARED_COLUMNS_DOC.proveedor_cuit,
+  proveedor_nombre: SHARED_COLUMNS_DOC.proveedor_nombre,
+  fecha_inicio: SHARED_COLUMNS_DOC.fecha_inicio,
   fecha_fin: "Fecha de finalización de la obra (AAAA-MM-DD).",
   avance_fisico_pct: "Porcentaje de avance físico de la obra, como lo publica la Ciudad.",
   monto: "Monto total del contrato de la obra, en pesos nominales. Vacío si la Ciudad publica NA.",
   calle: "Calle de la obra, como viene.",
   numero: "Número de la dirección, como viene.",
-  latitud: "Latitud de la obra, como la publica la Ciudad. Vacía si publica NA.",
-  longitud: "Longitud de la obra, como la publica la Ciudad. Vacía si publica NA.",
+  latitud: SHARED_COLUMNS_DOC.latitud,
+  longitud: SHARED_COLUMNS_DOC.longitud,
   origen: "Sistema del que la Ciudad tomó la fila (Observatorio, SIGAF, AUSA, SBASE).",
-  gestion: "Gestión de gobierno a la que la Ciudad asigna la obra.",
-  posible_duplicado: POSIBLE_DUPLICADO,
+  gestion: SHARED_COLUMNS_DOC.gestion,
+  posible_duplicado: SHARED_COLUMNS_DOC.posible_duplicado,
 };
 
 const HISTORICAL_COLUMNS_DOC = {
-  fila: FILA,
+  fila: SHARED_COLUMNS_DOC.fila,
   entorno: "Proyecto o lugar que agrupa obras, como viene (por ejemplo, Plan 54 escuelas, Barrio 31).",
-  obra: "Nombre de la obra.",
+  obra: SHARED_COLUMNS_DOC.obra,
   etapa: "Etapa de la obra, como la publica la Ciudad (Finalizada, En ejecución, Desestimada, Rescisión…).",
   tipo: "Tipo de obra, como lo publica la Ciudad (Espacio Público, Arquitectura, Escuelas, Salud…).",
-  jurisdiccion: "Área o jurisdicción de la Ciudad responsable de la obra, como la publica la Ciudad.",
+  jurisdiccion: SHARED_COLUMNS_DOC.jurisdiccion,
   descripcion: "Descripción de la obra, como viene.",
   monto: "Monto del contrato de la obra, en pesos nominales. Vacío si la Ciudad publica NA.",
   comuna: "Número de comuna. Vacío si la Ciudad publica NA.",
   barrio: "Barrio o barrios de la obra, como vienen.",
   direccion: "Dirección de la obra, como viene.",
-  latitud: "Latitud de la obra, como la publica la Ciudad. Vacía si publica NA.",
-  longitud: "Longitud de la obra, como la publica la Ciudad. Vacía si publica NA.",
-  fecha_inicio: "Fecha de inicio de la obra (AAAA-MM-DD).",
+  latitud: SHARED_COLUMNS_DOC.latitud,
+  longitud: SHARED_COLUMNS_DOC.longitud,
+  fecha_inicio: SHARED_COLUMNS_DOC.fecha_inicio,
   fecha_fin_inicial: "Fecha de finalización prevista al inicio (AAAA-MM-DD).",
   plazo_meses: "Plazo de la obra en meses, como lo publica la Ciudad. Vacío si publica NA.",
   avance_fisico_pct: "Porcentaje de avance físico de la obra, como lo publica la Ciudad. Vacío si publica NA.",
-  imagen_1: "Enlace a una imagen o video de la obra, como viene.",
-  imagen_2: "Enlace a una imagen o video de la obra, como viene.",
-  imagen_3: "Enlace a una imagen o video de la obra, como viene.",
-  imagen_4: "Enlace a una imagen o video de la obra, como viene.",
-  proveedor_tipo: PROVEEDOR_TIPO,
-  proveedor_cuit: PROVEEDOR_CUIT,
-  proveedor_nombre: PROVEEDOR_NOMBRE,
+  imagen_1: IMAGE_DOC,
+  imagen_2: IMAGE_DOC,
+  imagen_3: IMAGE_DOC,
+  imagen_4: IMAGE_DOC,
+  proveedor_tipo: SHARED_COLUMNS_DOC.proveedor_tipo,
+  proveedor_cuit: SHARED_COLUMNS_DOC.proveedor_cuit,
+  proveedor_nombre: SHARED_COLUMNS_DOC.proveedor_nombre,
   licitacion_anio: "Año de la licitación, como viene: casi siempre un año.",
   procedimiento: "Tipo de procedimiento de contratación, como lo publica la Ciudad (licitación pública, contratación directa, decreto…).",
   nro_contratacion: "Número de contratación, como viene: el formato cambia con los años (957/2014, 640-SIGAF/16, 351-0071-LPU22…).",
@@ -367,11 +379,11 @@ const HISTORICAL_COLUMNS_DOC = {
   ba_elige: "Si la obra salió de BA Elige (presupuesto participativo), como viene.",
   link_interno: "Página de la obra en buenosaires.gob.ar, como viene.",
   pliego_descarga: "Enlace al pliego de la contratación, como viene.",
-  expediente: "Número de expediente administrativo, como viene.",
+  expediente: SHARED_COLUMNS_DOC.expediente,
   estudio_ambiental_descarga: "Enlace al estudio de impacto ambiental, como viene.",
   financiamiento: "Fuente de financiamiento de la obra, como viene (Nación, préstamo BID o BIRF…).",
-  gestion: "Gestión de gobierno a la que la Ciudad asigna la obra.",
-  posible_duplicado: POSIBLE_DUPLICADO,
+  gestion: SHARED_COLUMNS_DOC.gestion,
+  posible_duplicado: SHARED_COLUMNS_DOC.posible_duplicado,
 };
 
 const COMMON_NOTES = [
@@ -380,7 +392,7 @@ const COMMON_NOTES = [
   "Una celda con varios CUIT (separados por salto de línea, por «;» o pegados de a 11 dígitos), todos válidos, es varios: casi siempre son los integrantes de una UTE.",
   "cuit_invalido y sin_cuit no son lo mismo: cuit_invalido es un dato cargado que no se pudo validar ni reparar, y va sin CUIT ni nombre porque un número mal tipeado puede ser el CUIL de otra persona; es una marca para corregirlo a mano contra el original. sin_cuit es una celda vacía o con «-».",
   "Se publican todas las filas, también las repetidas. Algunas obras aparecen más de una vez con el mismo número de contratación y el mismo monto: en el mismo conjunto (una fila por etapa o por estación del subte, con el monto total del contrato en cada una) y en los dos conjuntos, porque el corte del 7/12/2023 no es limpio. posible_duplicado cuenta los dos conjuntos juntos, primero el histórico y después el actualizado, así que una obra del histórico repetida en el actualizado queda marcada en el actualizado. Los totales no deberían sumar las filas con posible_duplicado = true.",
-  "El histórico y el actualizado se publican en dos archivos, obras_historico.csv y obras_actualizado.csv, porque la Ciudad los publica con columnas distintas (36 y 18). Las columnas que comparten tienen el mismo nombre.",
+  "El histórico y el actualizado se publican en dos archivos, obras_historico.csv y obras_actualizado.csv, porque la Ciudad los publica con columnas distintas (36 y 18). Las columnas que comparten tienen el mismo nombre. Los originales de obras_actualizado.csv incluyen el XLSX histórico, porque su posible_duplicado depende de él.",
   "El monto es el del contrato, no lo gastado: no incluye redeterminaciones ni ampliaciones.",
   "Las coordenadas y el avance físico van como los publica la Ciudad, sin corregir: hay coordenadas con la coma corrida y avances que parecen cargados como fracción.",
 ];
@@ -399,10 +411,11 @@ async function readLatest(filename: string): Promise<{ entry: ManifestEntry; byt
   return { entry, bytes: new Uint8Array(await readRaw(join(ROOT, entry.path))) };
 }
 
+/** Writes a processed file and its meta.json, built from the raw files in `entries`. */
 async function publish(
   filename: string,
   rows: Row[],
-  entry: ManifestEntry,
+  entries: ManifestEntry[],
   meta: Pick<ProcessedMeta, "titulo" | "descripcion" | "columnas">,
 ) {
   await writeProcessed(SOURCE, filename, rows, Object.keys(meta.columnas));
@@ -410,7 +423,7 @@ async function publish(
     ...meta,
     fuente: DATASET_URL,
     licencia: LICENSE,
-    originales: [{ path: entry.path, url: entry.url, sha256: entry.sha256 }],
+    originales: entries.map(({ path, url, sha256 }) => ({ path, url, sha256 })),
     notas: COMMON_NOTES,
   });
   const kinds = new Map<string, number>();
@@ -425,12 +438,13 @@ export async function run(args: string[]): Promise<void> {
   const historical = await readLatest(HISTORICAL_XLSX);
   const updated = await readLatest(UPDATED_XLSX);
   const seen: SeenWorks = new Set();
-  await publish(HISTORICAL_OUTPUT, parseHistorical(historical.bytes, seen), historical.entry, {
+  await publish(HISTORICAL_OUTPUT, parseHistorical(historical.bytes, seen), [historical.entry], {
     titulo: "Obras públicas de la Ciudad (BA Obras), conjunto histórico",
     descripcion: "Obras públicas de la Ciudad anteriores al 7/12/2023, con su proveedor, etapa, fechas, avance, monto y ubicación.",
     columnas: HISTORICAL_COLUMNS_DOC,
   });
-  await publish(UPDATED_OUTPUT, parseUpdated(updated.bytes, seen), updated.entry, {
+  // Its posible_duplicado also depends on the historical XLSX, so both are its originals.
+  await publish(UPDATED_OUTPUT, parseUpdated(updated.bytes, seen), [updated.entry, historical.entry], {
     titulo: "Obras públicas de la Ciudad (BA Obras), conjunto actualizado",
     descripcion: "Obras públicas de la Ciudad desde el 7/12/2023, con su proveedor, fechas, avance, monto y ubicación.",
     columnas: UPDATED_COLUMNS_DOC,

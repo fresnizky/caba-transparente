@@ -457,9 +457,44 @@ describe("ba-obras, conjunto histórico", () => {
 
   test("posible_duplicado marks the repetition inside the historical set, in row order", () => {
     // Rows 1330 and 1484: the same contract and amount, «En ejecución» and then «Finalizada».
-    const contract = HISTORICAL_HEADER.indexOf("nro_contratacion");
-    const amount = HISTORICAL_HEADER.indexOf("monto_contrato");
-    const row1330 = HISTORICAL_ROW_1104.map((cell, i) => (i === contract ? "39-SIGAF-2021" : i === amount ? { n: "4.568119282E8" } : cell));
+    const row1330: FixtureCell[] = [
+      "Barreras PDB",
+      "SISTEMAS DE SEÑALIZACIÓN ACTIVA EN LOS PASOS A NIVEL VEHICULARES Y PEATONALES DEL PASEO DEL BAJO",
+      "En ejecución",
+      "Transporte",
+      "Secretaría de Transporte y Obras Públicas",
+      "La obra se desarrollará sobre cada uno de los pasos a nivel, vehiculares/peatonales, y peatonales exclusivamente, materializados en el marco de la obra “Paseo del Bajo”, donde se intervino la infraestructura de los FFCC que operan las líneas Gral. Mitre y Gral. Roca. La obra comprende la provisión, instalación y puesta en servicio de mecanismos de barreras, semáforos de aviso al conductor y peatonales, y todo lo referente a la Señalización vertical, horizontal, lumínica y sonora.",
+      { n: "4.568119282E8" },
+      "NA",
+      "San Nicolas, Monserrat, San Telmo y La Boca",
+      "Es sobre la vía que conecta las Líneas General Mitre y General Roca del FFCC, entre las Avenidas Córdoba y Brasil y se interviene también en el paso a nivel Alte. Brown.",
+      "NA",
+      "NA",
+      { n: "44452.0" },
+      { n: "44986.0" },
+      { n: "18.0" },
+      { n: "44.0" },
+      null,
+      null,
+      null,
+      null,
+      "AUTOTROL SA",
+      { n: "2021.0" },
+      "Licitación Pública",
+      "39-SIGAF-2021",
+      { n: "3.0504913712E10" },
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      "Anterior gestión",
+    ];
     const row1484 = row1330.map((cell, i) => (i === HISTORICAL_HEADER.indexOf("etapa") ? "Finalizada" : cell));
     const rows = parseHistorical(historical(row1330, HISTORICAL_ROW_2, row1484));
     expect(rows.map((r) => [r.fila, r.posible_duplicado])).toEqual([
@@ -467,7 +502,7 @@ describe("ba-obras, conjunto histórico", () => {
       [3, false],
       [4, true],
     ]);
-    expect(rows[2]).toMatchObject({ monto: 456811928.2, etapa: "Finalizada" });
+    expect(rows[2]).toMatchObject({ monto: 456811928.2, etapa: "Finalizada", comuna: null, latitud: null });
   });
 
   test("posible_duplicado counts both sets together: a work of the historical set repeated in the updated one is marked there", () => {
