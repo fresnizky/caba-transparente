@@ -1,5 +1,5 @@
 /**
- * Public works of the City (BA Obras): bun run scrape ba-obras
+ * Public works of the City (BA Obras): bun run scrape ba-obras [--solo-procesar]
  *
  * Archives the four files of the source (CSV and XLSX of the updated and the historical sets) and builds the processed
  * data of the updated set (works since 7/12/2023) from its XLSX: the CSV wrote the CUIT in scientific notation and lost
@@ -126,14 +126,25 @@ export type WorkSupplierKind = SupplierKind | "varios";
  */
 function supplierFields(cuitCell: XlsxCell, nameCell: XlsxCell): Row {
   const unidentified = (kind: WorkSupplierKind): Row => ({ proveedor_tipo: kind, proveedor_cuit: null, proveedor_nombre: null });
-  const raw = cuitCell.value.trim();
+  const raw = cuitCell.type === "number" ? integerDigits(cuitCell.value) : cuitCell.value.trim();
   if (raw === "") return unidentified("sin_cuit");
   const cuits = splitCuits(raw);
-  if (!cuits) return unidentified("cuit_invalido");
-  const [only] = cuits;
-  const kind: WorkSupplierKind | null = cuits.length > 1 ? "varios" : only ? personKind(only) : null;
-  if (!kind) return unidentified("cuit_invalido");
+  const [first] = cuits ?? [];
+  if (!cuits || !first) return unidentified("cuit_invalido");
+  const kind: WorkSupplierKind = cuits.length > 1 ? "varios" : personKind(first)!;
   return { proveedor_tipo: kind, proveedor_cuit: cuits.join("; "), proveedor_nombre: text(nameCell) };
+}
+
+/**
+ * The digits of a whole number as written in a numeric cell, also in exponent form ("3.0505454436E10" →
+ * "30505454436"), without going through `number`, which would lose digits beyond 2^53. Anything else comes back as is.
+ */
+function integerDigits(value: string): string {
+  const m = value.trim().match(/^(\d+)(?:\.(\d+))?[eE]\+?(\d+)$/);
+  if (!m) return value.trim();
+  const [, whole = "", fraction = "", exponent = "0"] = m;
+  const shift = Number(exponent);
+  return fraction.length <= shift ? whole + fraction + "0".repeat(shift - fraction.length) : value.trim();
 }
 
 /**
@@ -154,6 +165,7 @@ function splitCuits(raw: string): string[] | null {
     else if (only.length > 11 && only.length % 11 === 0) parts = only.match(/\d{11}/g) ?? [];
   }
   const cuits = parts.map((p) => normalizeCuit(p));
+  // Every part must be the CUIT of a legal entity or an individual: the kind is read from the first one.
   return cuits.every((c): c is string => c !== null && personKind(c) !== null) ? cuits : null;
 }
 
@@ -212,8 +224,8 @@ async function download(): Promise<void> {
   }
 }
 
-export async function run(): Promise<void> {
-  await download();
+export async function run(args: string[]): Promise<void> {
+  if (!args.includes("--solo-procesar")) await download();
   const entry = await latestEntry(SOURCE, UPDATED_XLSX);
   if (!entry) throw new Error(`No hay ${UPDATED_XLSX} en data/raw`);
   const rows = parseUpdated(new Uint8Array(await readRaw(join(ROOT, entry.path))));

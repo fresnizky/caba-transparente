@@ -214,4 +214,10 @@ describe("ba-obras, conjunto actualizado", () => {
     const header = HEADER.map((h) => (h === "CUIT" ? "CUIT_CONTRATISTA" : h));
     expect(() => parseUpdated(xlsxFromRows([header, ROW_2]))).toThrow(/CUIT/);
   });
+
+  test("a numeric CUIT cell written in exponent form is read with all its digits", () => {
+    // The XLSX of the historical set writes some CUITs this way (#28).
+    expect(supplierOf({ n: "3.0505454436E10" }, "Mediterráneo")).toMatchObject({ tipo: "juridica", cuit: "30505454436" });
+    expect(supplierOf({ n: "3.061574803610E12" }, "CUNUMI S.A.")).toMatchObject({ tipo: "juridica", cuit: "30615748036" });
+  });
 });
