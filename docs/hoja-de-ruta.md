@@ -78,7 +78,7 @@ El orden es una propuesta y está por confirmar. Los números de octubre de 2026
 
 Sin orden todavía:
 
-- **Obra pública.** `ba-obras` (activa desde el conjunto actualizado; falta el histórico) con avance físico, plazos y constructora. `seguimiento-obras-adjudicadas-soa` no se suma: no tiene CUIT ni monto y no cambia desde 2018. Se cruza con las ampliaciones y redeterminaciones de la etapa 1.
+- **Obra pública.** `ba-obras` (activa, con el conjunto histórico y el actualizado) con avance físico, plazos y constructora. `seguimiento-obras-adjudicadas-soa` no se suma: no tiene CUIT ni monto y no cambia desde 2018. Se cruza con las ampliaciones y redeterminaciones de la etapa 1.
 - **Subsidios, transferencias y convenios.** Boletín (~40 subsidios y ~25 convenios en octubre): a qué organizaciones transfiere plata el Estado y con qué convenio. Las transferencias a personas humanas se publican como las publica el Boletín, salvo los datos de salud (D-17).
 - **Publicidad oficial.** Dataset `pauta-publicitaria` y normas del Boletín (~20 en octubre): cuánto gasta cada organismo y en qué medios.
 - **Concesiones y permisos de uso del espacio público.** Dataset `concesiones` y autorizaciones del Boletín (~160 en octubre).
