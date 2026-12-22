@@ -137,13 +137,18 @@ const day = (iso: string) => (/^\d{4}-\d{2}-\d{2}/.test(iso) ? iso.slice(0, 10) 
 const amount = (s: string) => (s.trim() === "" ? null : Number(s));
 
 /**
- * Supplier name and CUIT, for legal entities and individuals alike: being awarded a lot is a public act (D-17). Ids
- * that are not a valid CUIT are published without name or CUIT (`sin_cuit`): they still count in the totals.
+ * Supplier name and CUIT, for legal entities and individuals alike: being awarded a lot is a public act (D-17). An id
+ * that is not a valid CUIT (`cuit_invalido`) or no id at all (`sin_cuit`) is published without name or CUIT, because a
+ * mistyped number can be someone else's CUIL: they still count in the totals. `cuit_invalido` flags the row to be
+ * checked by hand against the original.
  */
 export function supplierFields(name: string, id: string): Row {
   const cuit = normalizeCuit(id);
   const kind = cuit ? personKind(cuit) : null;
-  if (!kind) return { proveedor_tipo: "sin_cuit", proveedor_cuit: null, proveedor_nombre: null };
+  if (!kind) {
+    const proveedor_tipo = id.trim() === "" ? "sin_cuit" : "cuit_invalido";
+    return { proveedor_tipo, proveedor_cuit: null, proveedor_nombre: null };
+  }
   return { proveedor_tipo: kind, proveedor_cuit: cuit, proveedor_nombre: clean(name) };
 }
 
@@ -255,9 +260,10 @@ const AWARD_OUTPUT_COLUMNS = {
   contrato_fin: "Fin del período de contrato (AAAA-MM-DD).",
   contrato_dias: "Duración del contrato en días, según BAC.",
   items: "Cantidad de ítems adjudicados.",
-  proveedor_tipo: "juridica (CUIT 30, 33 o 34), humana (CUIT 20, 23, 24 o 27) o sin_cuit (la Ciudad no publica un CUIT válido).",
-  proveedor_cuit: "CUIT del proveedor, 11 dígitos, con el dígito verificador controlado. Vacío si es sin_cuit.",
-  proveedor_nombre: "Razón social o nombre del proveedor. Vacío si es sin_cuit.",
+  proveedor_tipo:
+    "juridica (CUIT 30, 33 o 34), humana (CUIT 20, 23, 24 o 27), cuit_invalido (la Ciudad publica un id, pero no es un CUIT válido: dígitos de más o de menos, dígito verificador que no da o prefijo que no es de empresa ni de persona humana; hay que corregirlo a mano contra el original) o sin_cuit (la Ciudad no publica ningún id).",
+  proveedor_cuit: "CUIT del proveedor, 11 dígitos, con el dígito verificador controlado. Vacío si es cuit_invalido o sin_cuit.",
+  proveedor_nombre: "Razón social o nombre del proveedor. Vacío si es cuit_invalido o sin_cuit.",
   unidad_ejecutora_id: "Código de la unidad ejecutora que compra.",
   unidad_ejecutora: "Nombre de la unidad ejecutora.",
   procedimiento: "Tipo de procedimiento según BAC.",
@@ -364,7 +370,7 @@ async function processAll(): Promise<void> {
     columnas: AWARD_OUTPUT_COLUMNS,
     notas: [
       ...notes,
-      "Los proveedores se publican con nombre y CUIT, sean empresas o personas humanas (D-17 en docs/decisiones.md). Si el id que publica la Ciudad no es un CUIT válido (dígito verificador incluido), el proveedor es sin_cuit y no se nombra.",
+      "Los proveedores se publican con nombre y CUIT, sean empresas o personas humanas (D-17 en docs/decisiones.md). Si el id que publica la Ciudad no es un CUIT válido (dígito verificador incluido), el proveedor es cuit_invalido; si no publica ninguno, es sin_cuit. En los dos casos no se nombra ni se publica el CUIT, pero cuenta en los totales.",
     ],
   });
 
