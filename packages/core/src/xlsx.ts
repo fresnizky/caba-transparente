@@ -12,7 +12,10 @@ export interface XlsxCell {
 
 const EMPTY: XlsxCell = { type: "empty", value: "" };
 
-/** Reads the rows of a sheet (by name, or the first one) of an XLSX. Missing cells and rows come back empty. */
+/**
+ * Reads the rows of a sheet (by name, or the first one) of an XLSX. Missing cells and rows come back empty.
+ * The whole file is read in memory: it suits spreadsheets of a few MB, not the size of the BAC CSVs.
+ */
 export function readXlsx(bytes: Uint8Array, sheet?: string): XlsxCell[][] {
   const files = unzip(bytes);
   const text = (path: string): string | null => {
@@ -25,18 +28,18 @@ export function readXlsx(bytes: Uint8Array, sheet?: string): XlsxCell[][] {
     return xml;
   };
 
-  const sheets = [...required("xl/workbook.xml").matchAll(/<(?:\w+:)?sheet\b([^>]*)>/g)].map((m) => attrs(m[1] ?? ""));
+  const sheets = elements(required("xl/workbook.xml"), "sheet").map((e) => e.attrs);
   const chosen = sheet === undefined ? sheets[0] : sheets.find((s) => s.name === sheet);
   if (!chosen) throw new Error(sheet === undefined ? "XLSX without sheets" : `XLSX without a sheet named "${sheet}"`);
-  const relId = Object.entries(chosen).find(([k]) => k === "r:id" || k.endsWith(":id"))?.[1];
-  const rel = [...required("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\b([^>]*)>/g)]
-    .map((m) => attrs(m[1] ?? ""))
+  const relId = Object.entries(chosen).find(([k]) => k.endsWith(":id"))?.[1];
+  const rel = elements(required("xl/_rels/workbook.xml.rels"), "Relationship")
+    .map((e) => e.attrs)
     .find((r) => r.Id === relId);
   if (!rel?.Target) throw new Error(`XLSX without the target of sheet "${chosen.name}"`);
   const target = rel.Target.startsWith("/") ? rel.Target.slice(1) : `xl/${rel.Target}`;
 
   const sharedXml = text("xl/sharedStrings.xml");
-  const shared = sharedXml ? [...sharedXml.matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map((m) => richText(m[1] ?? "")) : [];
+  const shared = sharedXml ? elements(sharedXml, "si").map((e) => richText(e.body)) : [];
 
   return parseSheet(required(target), shared);
 }
@@ -52,16 +55,16 @@ export function excelSerialToDate(serial: number | string): string {
 
 function parseSheet(xml: string, shared: string[]): XlsxCell[][] {
   const rows: XlsxCell[][] = [];
-  for (const rowMatch of xml.matchAll(/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g)) {
-    const rowRef = attrs(rowMatch[1] ?? "").r;
+  for (const rowElement of elements(xml, "row")) {
+    const rowRef = rowElement.attrs.r;
     const rowIndex = rowRef ? Number(rowRef) - 1 : rows.length;
     while (rows.length < rowIndex) rows.push([]);
     const row: XlsxCell[] = [];
-    for (const cellMatch of (rowMatch[2] ?? "").matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const a = attrs(cellMatch[1] ?? "");
-      const col = a.r ? columnIndex(a.r) : row.length;
+    for (const cellElement of elements(rowElement.body, "c")) {
+      const { r, t } = cellElement.attrs;
+      const col = r ? columnIndex(r) : row.length;
       while (row.length < col) row.push(EMPTY);
-      row[col] = cell(a.t, cellMatch[2] ?? "", shared);
+      row[col] = cell(t, cellElement.body, shared);
     }
     rows[rowIndex] = row;
   }
@@ -70,33 +73,60 @@ function parseSheet(xml: string, shared: string[]): XlsxCell[][] {
 
 function cell(type: string | undefined, body: string, shared: string[]): XlsxCell {
   if (type === "inlineStr") {
-    const is = body.match(/<is\b[^>]*>([\s\S]*?)<\/is>/)?.[1];
-    return is === undefined ? EMPTY : { type: "string", value: richText(is) };
+    const is = elements(body, "is")[0];
+    return is === undefined ? EMPTY : { type: "string", value: richText(is.body) };
   }
-  const raw = body.match(/<v\b[^>]*>([\s\S]*?)<\/v>/)?.[1];
+  const raw = elements(body, "v")[0]?.body;
   if (raw === undefined) return EMPTY;
-  const v = decode(raw);
+  const value = decode(raw);
   switch (type) {
     case "s": {
-      const s = shared[Number(v)];
-      if (s === undefined) throw new Error(`XLSX shared string out of range: ${v}`);
+      const s = shared[Number(value)];
+      if (s === undefined) throw new Error(`XLSX shared string out of range: ${value}`);
       return { type: "string", value: s };
     }
     case "b":
-      return { type: "boolean", value: v };
+      return { type: "boolean", value };
     case undefined:
     case "n":
-      return { type: "number", value: v };
+      return { type: "number", value };
     default:
       // "str" (formula result), "e" (error) and "d" (ISO date) are written as text.
-      return { type: "string", value: v };
+      return { type: "string", value };
   }
 }
 
 // The text of a <si> or <is>: its <t>, or the <t> of each rich-text run, without phonetic hints (<rPh>).
 function richText(xml: string): string {
-  const withoutPhonetic = xml.replace(/<rPh\b[\s\S]*?<\/rPh>/g, "");
-  return [...withoutPhonetic.matchAll(/<t\b[^>]*?(?:\/>|>([\s\S]*?)<\/t>)/g)].map((m) => decode(m[1] ?? "")).join("");
+  const withoutPhonetic = xml.replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/g, "");
+  return elements(withoutPhonetic, "t")
+    .map((e) => decode(e.body))
+    .join("");
+}
+
+interface XmlElement {
+  attrs: Record<string, string>;
+  body: string;
+}
+
+// The elements named `tag` (with or without a namespace prefix, like <x:row>), self-closing or not.
+// Elements of the same name must not nest, which holds for every tag read here.
+function elements(xml: string, tag: string): XmlElement[] {
+  const re = new RegExp(`<((?:\\w+:)?${tag})\\b([^>]*?)(\\/)?>`, "g");
+  const out: XmlElement[] = [];
+  for (let m = re.exec(xml); m; m = re.exec(xml)) {
+    const [whole, name = tag, attrText = "", selfClosing] = m;
+    const start = m.index + whole.length;
+    if (selfClosing) {
+      out.push({ attrs: attrs(attrText), body: "" });
+      continue;
+    }
+    const end = xml.indexOf(`</${name}>`, start);
+    if (end < 0) throw new Error(`Malformed XML: <${name}> is not closed`);
+    out.push({ attrs: attrs(attrText), body: xml.slice(start, end) });
+    re.lastIndex = end;
+  }
+  return out;
 }
 
 // "AB12" → 27 (zero-based).
@@ -135,17 +165,17 @@ function unzip(bytes: Uint8Array): Map<string, () => Uint8Array> {
   }
   if (end < 0) throw new Error("Not a zip file: no end of central directory");
   const count = view.getUint16(end + 10, true);
-  let p = view.getUint32(end + 16, true);
+  let entry = view.getUint32(end + 16, true);
   const files = new Map<string, () => Uint8Array>();
   for (let i = 0; i < count; i++) {
-    if (view.getUint32(p, true) !== 0x02014b50) throw new Error("Corrupt zip: bad central directory entry");
-    const method = view.getUint16(p + 10, true);
-    const compressedSize = view.getUint32(p + 20, true);
-    const nameLength = view.getUint16(p + 28, true);
-    const extraLength = view.getUint16(p + 30, true);
-    const commentLength = view.getUint16(p + 32, true);
-    const localOffset = view.getUint32(p + 42, true);
-    const name = new TextDecoder().decode(bytes.subarray(p + 46, p + 46 + nameLength));
+    if (view.getUint32(entry, true) !== 0x02014b50) throw new Error("Corrupt zip: bad central directory entry");
+    const method = view.getUint16(entry + 10, true);
+    const compressedSize = view.getUint32(entry + 20, true);
+    const nameLength = view.getUint16(entry + 28, true);
+    const extraLength = view.getUint16(entry + 30, true);
+    const commentLength = view.getUint16(entry + 32, true);
+    const localOffset = view.getUint32(entry + 42, true);
+    const name = new TextDecoder().decode(bytes.subarray(entry + 46, entry + 46 + nameLength));
     files.set(name, () => {
       const start = localOffset + 30 + view.getUint16(localOffset + 26, true) + view.getUint16(localOffset + 28, true);
       const data = bytes.subarray(start, start + compressedSize);
@@ -153,7 +183,7 @@ function unzip(bytes: Uint8Array): Map<string, () => Uint8Array> {
       if (method === 8) return inflateRawSync(data);
       throw new Error(`Unsupported zip compression method ${method} in ${name}`);
     });
-    p += 46 + nameLength + extraLength + commentLength;
+    entry += 46 + nameLength + extraLength + commentLength;
   }
   return files;
 }

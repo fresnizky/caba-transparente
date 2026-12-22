@@ -141,4 +141,22 @@ describe("xlsx", () => {
     expect(excelSerialToDate(1)).toBe("1900-01-01");
     expect(excelSerialToDate(61)).toBe("1900-03-01");
   });
+
+  test("reads sheets and shared strings written with a namespace prefix", () => {
+    const file = zip({
+      "xl/workbook.xml": `<x:workbook xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ${REL_NS}><x:sheets><x:sheet name="Hoja1" sheetId="1" r:id="rId1"/></x:sheets></x:workbook>`,
+      "xl/_rels/workbook.xml.rels":
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+      "xl/sharedStrings.xml":
+        '<x:sst xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><x:si/><x:si><x:t>Obra</x:t></x:si></x:sst>',
+      "xl/worksheets/sheet1.xml":
+        '<x:worksheet xmlns:x="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><x:sheetData><x:row r="1"><x:c r="A1" t="s"><x:v>1</x:v></x:c><x:c r="B1"><x:v>7</x:v></x:c></x:row></x:sheetData></x:worksheet>',
+    });
+    expect(readXlsx(file)).toEqual([
+      [
+        { type: "string", value: "Obra" },
+        { type: "number", value: "7" },
+      ],
+    ]);
+  });
 });
