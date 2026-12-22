@@ -31,6 +31,12 @@ export function normalizeCuit(raw: string): string | null {
 /** "juridica" for a legal entity, "humana" for an individual: the `proveedor_tipo` of a supplier with a valid CUIT. */
 export type PersonKind = "juridica" | "humana";
 
+/**
+ * `proveedor_tipo` of any supplier: a legal entity, an individual, one whose id is not a valid CUIT (`cuit_invalido`)
+ * or one with no id (`sin_cuit`). The last two are published without name or CUIT (D-17).
+ */
+export type SupplierKind = PersonKind | "cuit_invalido" | "sin_cuit";
+
 /** Legal entities (30, 33, 34) versus individuals (20, 23, 24, 27), by CUIT prefix. */
 export function personKind(cuit: string): PersonKind | null {
   if (/^(30|33|34)/.test(cuit)) return "juridica";

@@ -24,6 +24,7 @@ import {
   ROOT,
   type Row,
   readRawStream,
+  type SupplierKind,
   sleep,
   streamAndArchive,
   writeProcessedByYear,
@@ -146,8 +147,8 @@ export function supplierFields(name: string, id: string): Row {
   const cuit = normalizeCuit(id);
   const kind = cuit ? personKind(cuit) : null;
   if (!kind) {
-    const proveedor_tipo = id.trim() === "" ? "sin_cuit" : "cuit_invalido";
-    return { proveedor_tipo, proveedor_cuit: null, proveedor_nombre: null };
+    const unidentified: SupplierKind = id.trim() === "" ? "sin_cuit" : "cuit_invalido";
+    return { proveedor_tipo: unidentified, proveedor_cuit: null, proveedor_nombre: null };
   }
   return { proveedor_tipo: kind, proveedor_cuit: cuit, proveedor_nombre: clean(name) };
 }

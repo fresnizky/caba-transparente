@@ -13,7 +13,7 @@
 
 import { join } from "node:path";
 
-import type { PersonKind } from "@ct/core";
+import type { PersonKind, SupplierKind } from "@ct/core";
 
 import type {
   AgencyDetail,
@@ -66,12 +66,6 @@ export interface Award {
   procedimiento: string | null;
   url: string | null;
 }
-
-/**
- * `proveedor_tipo` of the processed data: a legal entity, an individual, a supplier whose id is not a valid CUIT
- * (`cuit_invalido`) or one with no id (`sin_cuit`).
- */
-export type SupplierKind = PersonKind | "cuit_invalido" | "sin_cuit";
 
 export const DIRECT = "CONTRATACION DIRECTA";
 
