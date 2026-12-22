@@ -6,14 +6,14 @@
  * - Peso totals only add ARS; other currencies are kept apart and never converted.
  * - An award with no currency takes the one of its process (BAC leaves it empty in ~15 % of the awards).
  * - Legal entities and individuals are published alike: name, CUIT, page and row in every list.
- * - Suppliers without a valid CUIT (`sin_cuit`) only appear as a total: no list, no page, no name.
+ * - Suppliers without a valid CUIT (`cuit_invalido` or `sin_cuit`) only appear as a total: no list, no page, no name.
  * - Every amount also goes in constant pesos (`montoReal`), only for the months the IPC covers (inflacion.ts).
  * - The yearly rows also carry the awards in other currencies converted to pesos (`otras`, cambio.ts), apart.
  */
 
 import { join } from "node:path";
 
-import type { PersonKind } from "@ct/core";
+import type { PersonKind, SupplierKind } from "@ct/core";
 
 import type {
   AgencyDetail,
@@ -58,7 +58,7 @@ export interface Award {
   monto: number | null;
   moneda: string | null;
   proveedorTipo: SupplierKind;
-  /** Null exactly when `proveedorTipo` is `sin_cuit`. */
+  /** Null exactly when `proveedorTipo` is `cuit_invalido` or `sin_cuit`. */
   cuit: string | null;
   proveedor: string | null;
   organismoId: string | null;
@@ -66,9 +66,6 @@ export interface Award {
   procedimiento: string | null;
   url: string | null;
 }
-
-/** `proveedor_tipo` of the processed data: a legal entity, an individual or a supplier without a valid CUIT. */
-export type SupplierKind = PersonKind | "sin_cuit";
 
 export const DIRECT = "CONTRATACION DIRECTA";
 
@@ -106,7 +103,7 @@ export function toAward(r: Record<string, string>, processes: Map<string, Proces
     monto: num(r.monto),
     moneda: text(r.moneda) ?? process?.moneda ?? null,
     // Defensive: the processed CSV already leaves CUIT and name empty for a supplier without a valid CUIT.
-    proveedorTipo: cuit ? (r.proveedor_tipo as PersonKind) : "sin_cuit",
+    proveedorTipo: cuit ? (r.proveedor_tipo as PersonKind) : r.proveedor_tipo === "cuit_invalido" ? "cuit_invalido" : "sin_cuit",
     cuit,
     proveedor: cuit ? text(r.proveedor_nombre) : null,
     organismoId: agencyId(r.unidad_ejecutora_id),

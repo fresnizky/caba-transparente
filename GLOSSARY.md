@@ -25,7 +25,7 @@ La unidad ejecutora de la Ciudad que compra. Se identifica por su código, porqu
 _Avoid_: buyer, entity, ministry
 
 **Supplier** (proveedor):
-A quien se le adjudica un lot: un legal entity, un individual o, si la Ciudad no publica un CUIT válido (con su dígito verificador), uno sin identificar (`sin_cuit`), que cuenta en los totales pero no se nombra. Los dos primeros tienen nombre, CUIT y ficha propia en la web.
+A quien se le adjudica un lot: un legal entity, un individual o uno sin identificar, porque la Ciudad no publica un CUIT válido (con su dígito verificador). Los dos primeros tienen nombre, CUIT y ficha propia en la web. Uno sin identificar cuenta en los totales pero no se nombra, y es de dos clases: `cuit_invalido` si la Ciudad publica un id que no es un CUIT válido (dígitos de más o de menos, un dígito verificador que no da o un prefijo que no es de legal entity ni de individual), que hay que corregir a mano contra el original, y `sin_cuit` si no publica ninguno.
 _Avoid_: vendor, contractor
 
 **Legal entity** (empresa):

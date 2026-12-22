@@ -70,6 +70,14 @@ describe("toProcess and toAward", () => {
       expect(a).toMatchObject({ proveedorTipo: "sin_cuit", cuit: null, proveedor: null });
     }
   });
+
+  test("a supplier whose id is not a valid CUIT keeps cuit_invalido, without CUIT or name", () => {
+    const a = toAward(
+      { ocid: "o-6", proceso_id: "P-1", proveedor_tipo: "cuit_invalido", proveedor_cuit: "20123456786", proveedor_nombre: "X" },
+      processes,
+    );
+    expect(a).toMatchObject({ proveedorTipo: "cuit_invalido", cuit: null, proveedor: null });
+  });
 });
 
 describe("buildCompras", () => {
@@ -91,11 +99,12 @@ describe("buildCompras", () => {
       proveedor: "Persona de Prueba",
     }),
     award({ ocid: "o-5", procesoId: "P-1", monto: 400_000, proveedorTipo: "sin_cuit", cuit: null, proveedor: null }),
+    award({ ocid: "o-6", procesoId: "P-1", monto: 100_000, proveedorTipo: "cuit_invalido", cuit: null, proveedor: null }),
   ];
   const pages = buildCompras(processes, awards, origin);
 
   test("peso totals do not add other currencies, which are kept apart", () => {
-    expect(pages.summary.totales.montoArs).toBe(6_400_000);
+    expect(pages.summary.totales.montoArs).toBe(6_500_000);
     expect(pages.summary.totales.otrasMonedas).toEqual({ USD: 500 });
   });
 
@@ -110,12 +119,12 @@ describe("buildCompras", () => {
   });
 
   test("suppliers without a valid CUIT are only a total, in the summary and in their agency", () => {
-    expect(pages.summary.sinCuit).toMatchObject({ adjudicaciones: 1, montoArs: 400_000, montoReal: null });
-    expect(pages.agencyDetails[0]!.sinCuit).toMatchObject({ adjudicaciones: 1, montoArs: 400_000 });
+    expect(pages.summary.sinCuit).toMatchObject({ adjudicaciones: 2, montoArs: 500_000, montoReal: null });
+    expect(pages.agencyDetails[0]!.sinCuit).toMatchObject({ adjudicaciones: 2, montoArs: 500_000 });
   });
 
   test("direct contracting is measured by amount", () => {
-    expect(pages.agencies[0]!.directaMonto).toBeCloseTo(1 / 6.4);
+    expect(pages.agencies[0]!.directaMonto).toBeCloseTo(1 / 6.5);
   });
 
   test("the current year is not complete until mid December", () => {
